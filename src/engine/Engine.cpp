@@ -16,6 +16,8 @@
 
 namespace kerf {
 
+CursorMode Engine::cursorMode = CursorMode::Normal;
+
 Engine::Engine(int width, int height) : 
     context(width, height), 
     mouse(context.getWindow()),
@@ -31,11 +33,24 @@ Engine::Engine(int width, int height) :
     ShaderServer::loadShaderFromSource("present", embedded::present_vert, embedded::present_frag);
     TextureServer::loadTextureFromMemory("white", embedded::white_png, static_cast<int>(embedded::white_png_len));
     SoundServer::init();
+
+    // static
+    mouse.applyCursor(cursorMode);
 }
 
 Engine::~Engine()
 {
     SoundServer::shutdown();
+}
+
+void Engine::setCursor(CursorMode mode)
+{
+    cursorMode = mode;
+}
+
+CursorMode Engine::getCursor()
+{
+    return cursorMode;
 }
 
 void Engine::framebufferSize(int& width, int& height) const
@@ -115,6 +130,7 @@ void Engine::update()
     previousTime = now;
     hasPreviousTime = true;
 
+    mouse.applyCursor(cursorMode);
     glfwPollEvents();
     mouse.update();
     keyboard.update();

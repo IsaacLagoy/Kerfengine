@@ -9,6 +9,13 @@ namespace kerf {
 // forward declaration
 class Camera;
 
+enum class CursorMode { 
+    Normal, 
+    Hidden, 
+    Captured, // also hides and manually moves to center bc mac L
+    Locked // use for 3d
+};
+
 class Mouse {
 private:
     GLFWwindow* window; // non-owning pointer to the window
@@ -25,6 +32,17 @@ private:
     bool middleMouseDown = false;
     bool middleMousePressed = false;
 
+    // cursor position in window coordinates
+    glm::vec2 position = glm::vec2(0.0f);
+    glm::vec2 lastRawPosition = glm::vec2(0.0f);
+
+    // virtual cursor
+    bool virtualCursor = false;
+    bool resetBaseline = false;
+
+    // mode currently set on the window
+    CursorMode appliedCursorMode = CursorMode::Normal;
+
 public:
     Mouse(GLFWwindow* window);
     ~Mouse();
@@ -32,7 +50,13 @@ public:
     // update
     void update();
 
+    // sets the window cursor mode
+    void applyCursor(CursorMode mode);
+    CursorMode getAppliedCursor() const { return appliedCursorMode; }
+    bool getVirtual() const { return virtualCursor; }
+
     // position
+    glm::vec2 getPosition() const { return position; }
     glm::vec2 mouseWorld(Camera& camera);
 
     // button

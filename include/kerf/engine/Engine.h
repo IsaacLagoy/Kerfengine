@@ -27,6 +27,7 @@ private:
     double previousTime = 0.0;
     float deltaTime = 0.0f;
     bool hasPreviousTime = false;
+    static CursorMode cursorMode;
 
 public:
     Engine(int width, int height);
@@ -53,6 +54,9 @@ public:
     void update();
     bool shouldClose() const;
     void close() const;
+
+    static void setCursor(CursorMode mode);
+    static CursorMode getCursor();
 
 private:
     void framebufferSize(int& width, int& height) const;
