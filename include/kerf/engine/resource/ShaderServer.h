@@ -1,10 +1,12 @@
 #pragma once
 
+#include <kerf/engine/render/material/Uniform.h>
+
 #include <glad/glad.h>
 #include <string>
 #include <unordered_map>
 #include <memory>
-#include <string>
+#include <span>
 
 
 namespace kerf {
@@ -32,6 +34,9 @@ private:
 
     // ID of the linked program
     GLuint programID = 0;
+
+    // program currently in use so repeat binds can be skipped
+    static GLuint boundProgram;
 
 public:
     /**
@@ -91,9 +96,20 @@ public:
      * @brief Get the program location of the uniform
      * 
      * @param uniformName name of the uniform found in the program source
-     * @return GLuint 
+     * @return GLint, -1 when the program has no such uniform
      */
-    GLuint getUniformLocation(const std::string& uniformName);
+    GLint getUniformLocation(const std::string& uniformName);
+
+    // binds the program then sets the uniform, skipping names the program lacks
+    void setUniform(const std::string& name, const UniformType& value);
+
+    // binds the program then fills a uniform array starting at index 0
+    void setUniform(const std::string& name, std::span<const float> values);
+    void setUniform(const std::string& name, std::span<const int32_t> values);
+    void setUniform(const std::string& name, std::span<const glm::vec2> values);
+    void setUniform(const std::string& name, std::span<const glm::vec3> values);
+    void setUniform(const std::string& name, std::span<const glm::vec4> values);
+    void setUniform(const std::string& name, std::span<const glm::mat4> values);
 
     /**
      * @brief Get the program location of the attribute

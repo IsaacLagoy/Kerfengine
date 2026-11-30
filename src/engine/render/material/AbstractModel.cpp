@@ -3,9 +3,6 @@
 #include <kerf/engine/resource/ShaderServer.h>
 #include <kerf/engine/resource/ObjServer.h>
 #include <kerf/engine/resource/Texture.h>
-#include <glm/gtc/type_ptr.hpp>
-
-#include <type_traits>
 
 
 namespace kerf {
@@ -53,13 +50,13 @@ void AbstractModel::draw(
 
 
     // upload uniforms
-    uploadUniform(shader, "uViewProjection", viewProjection);
-    uploadUniform(shader, "uModel", modelMatrix);
-    uploadUniform(shader, "uColor", color);
+    shader->setUniform("uViewProjection", viewProjection);
+    shader->setUniform("uModel", modelMatrix);
+    shader->setUniform("uColor", color);
 
     if (is2d) 
     {
-        uploadUniform(shader, "uLayer", layer.value());
+        shader->setUniform("uLayer", layer.value());
     }
 
     // bind material uniforms
@@ -68,13 +65,13 @@ void AbstractModel::draw(
     {
         glActiveTexture(GL_TEXTURE0);
         albedo->bind();
-        uploadUniform(shader, "uAlbedo", int32_t{0});
+        shader->setUniform("uAlbedo", int32_t{0});
     }
 
     // upload uniforms
     for (const auto& [name, value] : uniforms)
     {
-        uploadUniform(shader, name, value);
+        shader->setUniform(name, value);
     }
 
     // draw :)
@@ -136,46 +133,6 @@ void AbstractModel::setShader(Shader* shader)
 void AbstractModel::setColor(const glm::vec4& color)
 {
     this->color = color;
-}
-
-void AbstractModel::uploadUniform(Shader* shader, const std::string& name, const UniformType& value)
-{
-    GLint loc = shader->getUniformLocation(name);
-    if (loc < 0)
-    {
-        return;
-    }
-
-    std::visit([&](const auto& arg) {
-        using T = std::decay_t<decltype(arg)>;
-        if constexpr (std::is_same_v<T, bool>) {
-            glUniform1i(loc, arg ? 1 : 0);
-        } else if constexpr (std::is_same_v<T, uint8_t> || std::is_same_v<T, uint16_t>) {
-            glUniform1ui(loc, static_cast<GLuint>(arg));
-        } else if constexpr (std::is_same_v<T, uint32_t>) {
-            glUniform1ui(loc, arg);
-        } else if constexpr (std::is_same_v<T, int8_t> || std::is_same_v<T, int16_t>) {
-            glUniform1i(loc, static_cast<GLint>(arg));
-        } else if constexpr (std::is_same_v<T, int32_t>) {
-            glUniform1i(loc, arg);
-        } else if constexpr (std::is_same_v<T, float>) {
-            glUniform1f(loc, arg);
-        } else if constexpr (std::is_same_v<T, glm::vec2>) {
-            glUniform2fv(loc, 1, glm::value_ptr(arg));
-        } else if constexpr (std::is_same_v<T, glm::vec3>) {
-            glUniform3fv(loc, 1, glm::value_ptr(arg));
-        } else if constexpr (std::is_same_v<T, glm::vec4>) {
-            glUniform4fv(loc, 1, glm::value_ptr(arg));
-        } else if constexpr (std::is_same_v<T, glm::mat4>) {
-            glUniformMatrix4fv(loc, 1, GL_FALSE, glm::value_ptr(arg));
-        } else if constexpr (std::is_same_v<T, glm::mat3>) {
-            glUniformMatrix3fv(loc, 1, GL_FALSE, glm::value_ptr(arg));
-        } else if constexpr (std::is_same_v<T, glm::mat2>) {
-            glUniformMatrix2fv(loc, 1, GL_FALSE, glm::value_ptr(arg));
-        } else if constexpr (std::is_same_v<T, glm::quat>) {
-            glUniform4fv(loc, 1, glm::value_ptr(arg));
-        }
-    }, value);
 }
 
 }; // namespace kerf

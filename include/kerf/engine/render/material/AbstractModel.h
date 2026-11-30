@@ -1,8 +1,9 @@
 #pragma once 
 
+#include <kerf/engine/render/material/Uniform.h>
+
 #include <glm/glm.hpp>
 #include <unordered_map>
-#include <variant>
 #include <string>
 #include <optional>
 
@@ -13,28 +14,6 @@ namespace kerf {
 class Mesh;
 class Material;
 class Shader;
-
-// ------------------------------------------------------------
-// Uniforms
-// ------------------------------------------------------------
-
-using UniformType = std::variant<
-    bool,
-    uint8_t,
-    uint16_t,
-    uint32_t,
-    int8_t,
-    int16_t,
-    int32_t,
-    float, 
-    glm::vec2,
-    glm::vec3,
-    glm::vec4,
-    glm::mat4,
-    glm::mat3,
-    glm::mat2,
-    glm::quat
->;
 
 // ------------------------------------------------------------
 // AbstractModel
@@ -76,8 +55,6 @@ public:
     void setMaterial(Material* material);
     void setShader(Shader* shader);
     void setColor(const glm::vec4& color);
-
-    static void uploadUniform(Shader* shader, const std::string& name, const UniformType& value);
 };
 
 }; // namespace kerf

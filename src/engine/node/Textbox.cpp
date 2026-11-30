@@ -190,7 +190,7 @@ void Textbox::draw(const glm::mat4& viewProjection)
         // same uniforms as the background; shaders skip ones they don't declare
         for (const auto& [name, value] : getUniforms())
         {
-            uploadUniform(textShader, name, value);
+            textShader->setUniform(name, value);
         }
 
         GLint loc = textShader->getUniformLocation("uViewProjection");
