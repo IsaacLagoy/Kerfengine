@@ -2,6 +2,7 @@
 #include <kerf/engine/resource/Mesh.h>
 #include <memory>
 #include <iostream>
+#include <stdexcept>
 #include <unordered_map>
 
 #include <kerf/shared/Const.h>

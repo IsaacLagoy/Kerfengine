@@ -4,6 +4,7 @@
 #include <kerf/engine/resource/TextureServer.h>
 #include <kerf/engine/resource/ObjServer.h>
 #include <glm/gtc/type_ptr.hpp>
+#include <stdexcept>
 
 
 namespace kerf {
