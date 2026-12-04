@@ -74,13 +74,14 @@ find_package(OpenGL REQUIRED)
 
 include(FetchContent)
 
-find_package(glfw3 CONFIG QUIET)
-if(NOT glfw3_FOUND AND NOT TARGET glfw)
-    message(STATUS "glfw3 not found, fetching glfw 3.4")
+# always fetch so binaries never link to system copies of glfw or glm
+if(NOT TARGET glfw)
+    message(STATUS "Fetching glfw 3.4")
     set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+    set(GLFW_LIBRARY_TYPE STATIC CACHE STRING "" FORCE)
     FetchContent_Declare(
         glfw
         GIT_REPOSITORY https://github.com/glfw/glfw.git
@@ -90,9 +91,8 @@ if(NOT glfw3_FOUND AND NOT TARGET glfw)
     FetchContent_MakeAvailable(glfw)
 endif()
 
-find_package(glm CONFIG QUIET)
-if(NOT glm_FOUND AND NOT TARGET glm::glm)
-    message(STATUS "glm not found, fetching glm 1.0.1")
+if(NOT TARGET glm::glm)
+    message(STATUS "Fetching glm 1.0.1")
     set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
     set(GLM_BUILD_LIBRARY OFF CACHE BOOL "" FORCE)
