@@ -40,6 +40,12 @@ ma_uint64 toFrames(float seconds, ma_uint32 sampleRate)
     return static_cast<ma_uint64>(static_cast<double>(seconds) * sampleRate);
 }
 
+// Fades run at the engine rate
+ma_uint64 fadeFrames(float seconds)
+{
+    return toFrames(seconds, ma_engine_get_sample_rate(&engine));
+}
+
 // Extra plays after the first
 int loopsLeftFor(int loops)
 {
@@ -215,7 +221,7 @@ SoundServer::Asset::~Asset()
     }
 }
 
-void SoundServer::Voice::start(const Asset& asset, const SoundConfig& config)
+void SoundServer::Voice::start(const Asset& asset, const SoundConfig& config, float fadeSeconds)
 {
     // Same path reuses decoded audio
     ma_resource_manager* resourceManager = ma_engine_get_resource_manager(&engine);
@@ -257,9 +263,29 @@ void SoundServer::Voice::start(const Asset& asset, const SoundConfig& config)
     }
 
     applyConfig(config);
+    
+    // Set before start to avoid a pop
+    if (fadeSeconds > 0.0f)
+    {
+        ma_sound_set_fade_in_pcm_frames(&sound, 0.0f, 1.0f, fadeFrames(fadeSeconds));
+    }
     this->asset = &asset;
     active = true;
+    stopping = false;
     ma_sound_start(&sound);
+}
+
+void SoundServer::Voice::stop(float fadeSeconds)
+{
+    // Paused sounds can't advance a fade
+    if (fadeSeconds <= 0.0f || !ma_sound_is_playing(&sound))
+    {
+        release();
+        return;
+    }
+    // Fades from the current level, update frees it
+    ma_sound_stop_with_fade_in_pcm_frames(&sound, fadeFrames(fadeSeconds));
+    stopping = true;
 }
 
 void SoundServer::Voice::release()
@@ -273,6 +299,7 @@ void SoundServer::Voice::release()
     ma_resource_manager_data_source_uninit(&source.file);
     asset = nullptr;
     active = false;
+    stopping = false;
     // 0 is for empty handles
     if (++generation == 0)
     {
@@ -283,6 +310,12 @@ void SoundServer::Voice::release()
 void SoundServer::Voice::restart()
 {
     source.loopsLeft = loopsLeftFor(config.loops);
+    // Cancel a pending fade out
+    if (stopping)
+    {
+        ma_sound_reset_stop_time_and_fade(&sound);
+        stopping = false;
+    }
     // Stop first so start() rewinds
     if (ma_sound_at_end(&sound))
     {
@@ -339,10 +372,11 @@ void SoundServer::update()
     {
         return;
     }
-    // Free finished voices
+    // Free finished and faded out voices
     for (auto& voice : voices)
     {
-        if (voice->active && ma_sound_at_end(&voice->sound))
+        const bool fadedOut = voice->stopping && !ma_sound_is_playing(&voice->sound);
+        if (voice->active && (ma_sound_at_end(&voice->sound) || fadedOut))
         {
             voice->release();
         }
@@ -440,17 +474,17 @@ void SoundServer::clear()
     assets.clear();
 }
 
-Sound SoundServer::play(const std::string& name)
+Sound SoundServer::play(const std::string& name, float fadeSeconds)
 {
     auto itr = assets.find(name);
     if (itr == assets.end())
     {
         fail(name + " sound not found!");
     }
-    return play(name, itr->second->defaultConfig);
+    return play(name, itr->second->defaultConfig, fadeSeconds);
 }
 
-Sound SoundServer::play(const std::string& name, const SoundConfig& config)
+Sound SoundServer::play(const std::string& name, const SoundConfig& config, float fadeSeconds)
 {
     requireInit();
 
@@ -469,7 +503,7 @@ Sound SoundServer::play(const std::string& name, const SoundConfig& config)
     }
 
     Voice& voice = **slot;
-    voice.start(*itr->second, config);
+    voice.start(*itr->second, config, fadeSeconds);
     return Sound(static_cast<uint32_t>(slot - voices.begin()), voice.generation);
 }
 

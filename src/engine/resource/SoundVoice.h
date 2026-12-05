@@ -46,8 +46,10 @@ struct SoundServer::Voice {
     const Asset* asset = nullptr;
     uint32_t generation = 1;  // invalidates old handles
     bool active = false;
+    bool stopping = false;    // fading out before release
 
-    void start(const Asset& asset, const SoundConfig& config);
+    void start(const Asset& asset, const SoundConfig& config, float fadeSeconds);
+    void stop(float fadeSeconds);
     void release();
     void restart();
     void applyConfig(const SoundConfig& config);

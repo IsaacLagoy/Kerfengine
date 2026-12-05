@@ -31,12 +31,11 @@ void Sound::resume()
     }
 }
 
-void Sound::stop()
+void Sound::stop(float fadeSeconds)
 {
-    // Frees the voice now
     if (SoundServer::Voice* voice = SoundServer::getVoice(*this))
     {
-        voice->release();
+        voice->stop(fadeSeconds);
     }
 }
 

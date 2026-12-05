@@ -27,7 +27,7 @@ public:
 
     void pause();
     void resume();
-    void stop();
+    void stop(float fadeSeconds = 0.0f);
     void restart();
     bool isPlaying() const;
 

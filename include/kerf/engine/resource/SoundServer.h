@@ -45,8 +45,8 @@ public:
     static void removeSound(const std::string& name);
     static void clear();
 
-    static Sound play(const std::string& name);
-    static Sound play(const std::string& name, const SoundConfig& config);
+    static Sound play(const std::string& name, float fadeSeconds = 0.0f);
+    static Sound play(const std::string& name, const SoundConfig& config, float fadeSeconds = 0.0f);
 
     static void setMasterVolume(float volume);
     static void setDuplicatePolicy(DuplicatePolicy policy) { duplicatePolicy = policy; }
