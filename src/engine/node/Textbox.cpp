@@ -213,14 +213,15 @@ void Textbox::draw(const glm::mat4& viewProjection)
         }
 
         // Atlas coverage is in .r; blend with scene sprites then restore GL state.
-        const GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
+        // only draw buffer 0 blends since some drivers corrupt integer planes when blending is on
+        const GLboolean blendWasEnabled = glIsEnabledi(GL_BLEND, 0);
         GLint srcRGB = 0, dstRGB = 0, srcAlpha = 0, dstAlpha = 0;
         glGetIntegerv(GL_BLEND_SRC_RGB, &srcRGB);
         glGetIntegerv(GL_BLEND_DST_RGB, &dstRGB);
         glGetIntegerv(GL_BLEND_SRC_ALPHA, &srcAlpha);
         glGetIntegerv(GL_BLEND_DST_ALPHA, &dstAlpha);
 
-        glEnable(GL_BLEND);
+        glEnablei(GL_BLEND, 0);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         loc = textShader->getUniformLocation("uAtlas");
@@ -236,7 +237,7 @@ void Textbox::draw(const glm::mat4& viewProjection)
         glBindVertexArray(0);
 
         if (!blendWasEnabled) {
-            glDisable(GL_BLEND);
+            glDisablei(GL_BLEND, 0);
         }
         glBlendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
     }
