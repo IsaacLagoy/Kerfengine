@@ -10,6 +10,7 @@ endif()
 
 option(KERF_BUILD_EXAMPLES "Build Kerfengine demo executables" ${KERF_IS_TOP_LEVEL})
 option(KERF_USE_SYSTEM_GLAD "Use a host-provided GLAD instead of vendored glad.c" OFF)
+option(KERF_BUILD_AUDIO_TOOLS "Fetch libogg and libvorbis to build kerf_oggenc for kerf_convert_audio" ON)
 option(KERF_ENABLE_SANITIZERS
     "Instrument with AddressSanitizer and UndefinedBehaviorSanitizer (runtime leaks and UB)"
     OFF
@@ -200,8 +201,9 @@ endif()
 # --------------------------------------------------
 # miniaudio: compiled on its own so engine warning flags don't apply to it.
 # --------------------------------------------------
+# built with stb_vorbis so Ogg Vorbis files decode
 add_library(kerf_miniaudio STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/external/miniaudio/miniaudio.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/external/miniaudio/miniaudio_vorbis.c"
 )
 add_library(kerf::miniaudio ALIAS kerf_miniaudio)
 target_include_directories(kerf_miniaudio SYSTEM PUBLIC
@@ -214,6 +216,11 @@ if(UNIX AND NOT APPLE)
 endif()
 kerf_apply_sanitizer_flags(kerf_miniaudio PRIVATE)
 target_link_libraries(kerf PRIVATE kerf_miniaudio)
+
+# --------------------------------------------------
+# Audio tools: kerf_oggenc and kerf_convert_audio
+# --------------------------------------------------
+include(cmake/KerfAudio.cmake)
 
 # --------------------------------------------------
 # Embed shaders, meshes, and images

@@ -71,7 +71,7 @@ void Context::initWindow(int width, int height, bool resizable)
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // required on macOS
 
     // attempt to create the window
-    window = glfwCreateWindow(width, height, "Terrain", nullptr, nullptr);
+    window = glfwCreateWindow(width, height, "Kerfengine", nullptr, nullptr);
     if (!window)
     { 
         glfwTerminate();
