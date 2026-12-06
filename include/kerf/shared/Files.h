@@ -44,12 +44,29 @@ inline std::filesystem::path executableDirectory()
     return std::filesystem::weakly_canonical(exe).parent_path();
 }
 
+// folder that relative asset paths start from
+// inside a macOS app bundle that is Contents/Resources, everywhere else it is the executable folder
+inline std::filesystem::path assetDirectory()
+{
+    const std::filesystem::path exeDir = executableDirectory();
+#if defined(__APPLE__)
+    // a bundled executable lives in Name.app/Contents/MacOS
+    const std::filesystem::path contents = exeDir.parent_path();
+    if (exeDir.filename() == "MacOS" && contents.filename() == "Contents"
+        && contents.parent_path().extension() == ".app")
+    {
+        return contents / "Resources";
+    }
+#endif
+    return exeDir;
+}
+
 inline std::string resolvePath(const std::string& path)
 {
     std::filesystem::path p(path);
     if (p.is_relative())
     {
-        p = executableDirectory() / p;
+        p = assetDirectory() / p;
     }
     return p.string();
 }
