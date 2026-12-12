@@ -42,7 +42,7 @@ cmake -S . -B build
 cmake --build build
 ```
 
-A top-level configure with no `CMAKE_BUILD_TYPE` defaults to **RelWithDebInfo**. That builds the `kerf` library, vendored `kerf_glad`, and every demo under `src/*.cpp`. After each demo links, `resources/` and `shaders/` are copied next to that binary. clangd gets a `compile_commands.json` symlink next to this source tree (top-level configures only).
+A top-level configure with no `CMAKE_BUILD_TYPE` defaults to **RelWithDebInfo**. That builds the `kerf` library, vendored `kerf_glad`, and every executable under `tests/demos/` (interactive demos) and `tests/functionality/` (checks). After each demo links, `resources/` and `shaders/` are copied next to that binary. clangd gets a `compile_commands.json` symlink next to this source tree (top-level configures only).
 
 ### Build types
 

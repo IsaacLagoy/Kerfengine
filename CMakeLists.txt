@@ -93,71 +93,67 @@ if(NOT TARGET glfw)
 endif()
 
 if(NOT TARGET glm::glm)
-    message(STATUS "Fetching glm 1.0.1")
+    message(STATUS "Fetching glm 1.0.3")
     set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
     set(GLM_BUILD_LIBRARY OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(
         glm
         GIT_REPOSITORY https://github.com/g-truc/glm.git
-        GIT_TAG 1.0.1
+        GIT_TAG 1.0.3
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(glm)
 endif()
 
 # --------------------------------------------------
-# Library sources (nested src/ files; top-level src/*.cpp are demos)
+# Library sources
 # --------------------------------------------------
 
-file(GLOB TOP_LEVEL_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-)
-
 set(KERF_SOURCES
-    src/engine/Engine.cpp
-    src/engine/input/Keyboard.cpp
-    src/engine/input/Mouse.cpp
-    src/engine/node/Button.cpp
-    src/engine/node/Drag.cpp
-    src/engine/node/drop/AccordionLayout.cpp
-    src/engine/node/drop/Drop.cpp
-    src/engine/node/drop/DropAccordion.cpp
-    src/engine/node/drop/DropBase.cpp
-    src/engine/node/drop/PullBack.cpp
-    src/engine/node/drop/StickyDrop.cpp
-    src/engine/node/drop/StickyDropAccordion.cpp
-    src/engine/node/Model.cpp
-    src/engine/node/Model3d.cpp
-    src/engine/node/Node.cpp
-    src/engine/node/Node2d.cpp
-    src/engine/node/Node3d.cpp
-    src/engine/node/RigidBody.cpp
-    src/engine/node/Textbox.cpp
-    src/engine/physics/Solver.cpp
-    src/engine/physics/collision/Collider2D.cpp
-    src/engine/physics/collision/ColliderPolygon2DMesh.cpp
-    src/engine/render/buffer/FrameBuffer.cpp
-    src/engine/render/pipeline/Target.cpp
-    src/engine/render/pipeline/TargetSize.cpp
-    src/engine/render/pipeline/RenderPasses.cpp
-    src/engine/render/camera/Camera.cpp
-    src/engine/render/context/Context.cpp
-    src/engine/render/context/GLState.cpp
-    src/engine/render/material/AbstractModel.cpp
-    src/engine/render/material/Material.cpp
-    src/engine/resource/Font.cpp
-    src/engine/resource/FontServer.cpp
-    src/engine/resource/Mesh.cpp
-    src/engine/resource/ObjServer.cpp
-    src/engine/resource/ShaderServer.cpp
-    src/engine/resource/Sound.cpp
-    src/engine/resource/SoundServer.cpp
-    src/engine/resource/Texture.cpp
-    src/engine/resource/TextureServer.cpp
-    src/engine/scene/InputScope.cpp
-    src/engine/scene/Scene.cpp
-    src/engine/text/TextLayout.cpp
+    src/Engine.cpp
+    src/input/Keyboard.cpp
+    src/input/Mouse.cpp
+    src/node/Button.cpp
+    src/node/Drag.cpp
+    src/node/drop/AccordionLayout.cpp
+    src/node/drop/Drop.cpp
+    src/node/drop/DropAccordion.cpp
+    src/node/drop/DropBase.cpp
+    src/node/drop/PullBack.cpp
+    src/node/drop/StickyDrop.cpp
+    src/node/drop/StickyDropAccordion.cpp
+    src/node/Model.cpp
+    src/node/Model3d.cpp
+    src/node/Node.cpp
+    src/node/Node2d.cpp
+    src/node/Node3d.cpp
+    src/node/RigidBody.cpp
+    src/node/Textbox.cpp
+    src/physics/Solver.cpp
+    src/physics/collision/Collider2D.cpp
+    src/physics/collision/ColliderPolygon2DMesh.cpp
+    src/render/buffer/FrameBuffer.cpp
+    src/render/pipeline/Target.cpp
+    src/render/pipeline/TargetSize.cpp
+    src/render/pipeline/RenderPasses.cpp
+    src/render/camera/Camera.cpp
+    src/render/context/Context.cpp
+    src/render/context/GLState.cpp
+    src/render/material/AbstractModel.cpp
+    src/render/material/Material.cpp
+    src/resource/Font.cpp
+    src/resource/FontServer.cpp
+    src/resource/Mesh.cpp
+    src/resource/ObjServer.cpp
+    src/resource/ShaderServer.cpp
+    src/resource/Sound.cpp
+    src/resource/SoundServer.cpp
+    src/resource/Texture.cpp
+    src/resource/TextureServer.cpp
+    src/scene/InputScope.cpp
+    src/scene/Scene.cpp
+    src/text/TextLayout.cpp
 )
 
 add_library(kerf STATIC ${KERF_SOURCES})
@@ -312,12 +308,16 @@ target_link_libraries(kerf PUBLIC
 )
 
 # --------------------------------------------------
-# Demo executables (top-level src/*.cpp)
+# Demo and test executables (one per .cpp in tests/demos and tests/functionality)
 # --------------------------------------------------
 
 if(KERF_BUILD_EXAMPLES)
+    file(GLOB KERF_EXAMPLE_SOURCES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/demos/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/functionality/*.cpp"
+    )
     set(KERF_EXAMPLE_TARGETS)
-    foreach(SRC_FILE ${TOP_LEVEL_SOURCES})
+    foreach(SRC_FILE ${KERF_EXAMPLE_SOURCES})
         get_filename_component(EXE_NAME ${SRC_FILE} NAME_WE)
         add_executable(${EXE_NAME} ${SRC_FILE})
         target_link_libraries(${EXE_NAME} PRIVATE kerf)

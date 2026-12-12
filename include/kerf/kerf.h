@@ -12,58 +12,58 @@
 // #include <kerf/shared/Structs.h>
 
 // input
-#include <kerf/engine/input/Keyboard.h>
-#include <kerf/engine/input/Mouse.h>
+#include <kerf/input/Keyboard.h>
+#include <kerf/input/Mouse.h>
 
 // nodes
-#include <kerf/engine/node/Button.h>
-#include <kerf/engine/node/Drag.h>
-#include <kerf/engine/node/drop/DropBase.h>
-#include <kerf/engine/node/drop/Drop.h>
-#include <kerf/engine/node/drop/AccordionLayout.h>
-#include <kerf/engine/node/drop/DropAccordion.h>
-#include <kerf/engine/node/drop/PullBack.h>
-#include <kerf/engine/node/drop/StickyDrop.h>
-#include <kerf/engine/node/drop/StickyDropAccordion.h>
-#include <kerf/engine/node/Model.h>
-#include <kerf/engine/node/Model3d.h>
-#include <kerf/engine/node/Node.h>
-#include <kerf/engine/node/Node2d.h>
-#include <kerf/engine/node/Node3d.h>
-#include <kerf/engine/node/RigidBody.h>
-#include <kerf/engine/node/Textbox.h>
+#include <kerf/node/Button.h>
+#include <kerf/node/Drag.h>
+#include <kerf/node/drop/DropBase.h>
+#include <kerf/node/drop/Drop.h>
+#include <kerf/node/drop/AccordionLayout.h>
+#include <kerf/node/drop/DropAccordion.h>
+#include <kerf/node/drop/PullBack.h>
+#include <kerf/node/drop/StickyDrop.h>
+#include <kerf/node/drop/StickyDropAccordion.h>
+#include <kerf/node/Model.h>
+#include <kerf/node/Model3d.h>
+#include <kerf/node/Node.h>
+#include <kerf/node/Node2d.h>
+#include <kerf/node/Node3d.h>
+#include <kerf/node/RigidBody.h>
+#include <kerf/node/Textbox.h>
 
 // physics
-#include <kerf/engine/physics/collision/Collider2D.h>
-#include <kerf/engine/physics/collision/ColliderPolygon2DMesh.h>
+#include <kerf/physics/collision/Collider2D.h>
+#include <kerf/physics/collision/ColliderPolygon2DMesh.h>
 
 // render
-#include <kerf/engine/render/buffer/FrameBuffer.h>
-#include <kerf/engine/render/camera/Camera.h>
+#include <kerf/render/buffer/FrameBuffer.h>
+#include <kerf/render/camera/Camera.h>
 // don't add context
-#include <kerf/engine/render/material/Material.h>
-#include <kerf/engine/render/pipeline/Format.h>
-#include <kerf/engine/render/pipeline/Target.h>
+#include <kerf/render/material/Material.h>
+#include <kerf/render/pipeline/Format.h>
+#include <kerf/render/pipeline/Target.h>
 
 // resources
-#include <kerf/engine/resource/Font.h>
-#include <kerf/engine/resource/FontServer.h>
-#include <kerf/engine/resource/Mesh.h>
-#include <kerf/engine/resource/ObjServer.h>
-#include <kerf/engine/resource/ShaderServer.h>
-#include <kerf/engine/resource/Sound.h>
-#include <kerf/engine/resource/SoundServer.h>
-#include <kerf/engine/resource/Texture.h>
-#include <kerf/engine/resource/TextureServer.h>
+#include <kerf/resource/Font.h>
+#include <kerf/resource/FontServer.h>
+#include <kerf/resource/Mesh.h>
+#include <kerf/resource/ObjServer.h>
+#include <kerf/resource/ShaderServer.h>
+#include <kerf/resource/Sound.h>
+#include <kerf/resource/SoundServer.h>
+#include <kerf/resource/Texture.h>
+#include <kerf/resource/TextureServer.h>
 
 // scene
-#include <kerf/engine/scene/InputScope.h>
-#include <kerf/engine/scene/Scene.h>
+#include <kerf/scene/InputScope.h>
+#include <kerf/scene/Scene.h>
 
 // text
 // don't add text layout
 
 // engine
-#include <kerf/engine/Engine.h>
+#include <kerf/Engine.h>
 
 // IWYU pragma: end_exports
