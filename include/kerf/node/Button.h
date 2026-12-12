@@ -63,8 +63,6 @@ protected:
     // protected constructor for scene sentinel nodes
     Button();
 
-    virtual void draw(const glm::mat4& viewProjection) override;
-
     virtual void onDown(float dt);
     virtual void onUp(float dt);
     virtual void onPressed(float dt);

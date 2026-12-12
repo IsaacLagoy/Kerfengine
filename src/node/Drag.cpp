@@ -53,7 +53,7 @@ void Drag::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown
 
     const glm::vec2 target = mousePosition - relativePosition;
     velocity = target - pose2;
-    setPose(glm::vec3(target, getWorldPose().z));
+    setWorldPosition(target);
     wasDragging = true;
 }
 

@@ -246,6 +246,136 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
     std::cout << "tree hierarchy checks passed" << std::endl;
 }
 
+bool isNear(const glm::mat4& a, const glm::mat4& b)
+{
+    for (int i = 0; i < 4; ++i)
+    {
+        if (glm::any(glm::greaterThan(glm::abs(a[i] - b[i]), glm::vec4(1e-4f))))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// world pose and scale should rebuild the model matrix
+bool worldMatchesMatrix(const Node2d& node)
+{
+    return isNear(Node2d::computeModelMatrix(node.getWorldPose(), node.getWorldScale()), node.getModelMatrix());
+}
+
+bool worldMatchesMatrix(const Node3d& node)
+{
+    return isNear(
+        Node3d::computeModelMatrix(node.getWorldPosition(), node.getWorldRotation(), node.getWorldScale()),
+        node.getModelMatrix());
+}
+
+void runTransformChecks(Mesh* quad, Material* solid)
+{
+    const glm::mat4 identity(1.0f);
+
+    // matrix getters follow the tree
+    {
+        Node2d* parent = new Node2d(glm::vec3(1.0f, 2.0f, 0.5f), glm::vec2(2.0f, 3.0f));
+        Node2d* child = new Node2d(glm::vec3(0.5f, -1.0f, 0.25f));
+        Node2d* grandchild = new Node2d(glm::vec3(0.1f, 0.2f, 0.3f));
+        CHECK(child->getParentModelMatrix() == identity);
+
+        child->addChild(grandchild);
+        parent->addChild(child);
+        parent->setPose(glm::vec3(-1.0f, 0.5f, 1.0f));
+
+        CHECK(child->getParentModelMatrix() == parent->getModelMatrix());
+        CHECK(isNear(child->getModelMatrix(), parent->getModelMatrix() * child->getLocalModelMatrix()));
+        CHECK(isNear(grandchild->getModelMatrix(), child->getModelMatrix() * grandchild->getLocalModelMatrix()));
+        CHECK(isNear(child->getInverseModelMatrix() * child->getModelMatrix(), identity));
+
+        child->removeFromParent();
+        CHECK(child->getParentModelMatrix() == identity);
+        CHECK(child->getModelMatrix() == child->getLocalModelMatrix());
+        CHECK(isNear(grandchild->getModelMatrix(), child->getModelMatrix() * grandchild->getLocalModelMatrix()));
+
+        delete child;
+        delete parent;
+    }
+
+    // defaults and setters keep the matrix in step with the transform
+    {
+        Node2d node;
+        CHECK(node.getModelMatrix() == identity);
+        node.setPose(glm::vec3(1.0f, 2.0f, glm::radians(90.0f)));
+        node.setScale(glm::vec2(2.0f, 3.0f));
+        // local (1, 1) scales to (2, 3), turns to (-3, 2), then moves by (1, 2)
+        CHECK(glm::distance(glm::vec2(node.getModelMatrix() * glm::vec4(1.0f, 1.0f, 0.0f, 1.0f)), glm::vec2(-2.0f, 4.0f)) < 1e-4f);
+
+        Node3d node3;
+        CHECK(node3.getModelMatrix() == identity);
+        node3.setPosition(glm::vec3(1.0f, 2.0f, 3.0f));
+        node3.setRotation(glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
+        node3.setScale(glm::vec3(2.0f, 3.0f, 4.0f));
+        CHECK(glm::distance(glm::vec3(node3.getModelMatrix() * glm::vec4(1.0f)), glm::vec3(-2.0f, 4.0f, 7.0f)) < 1e-4f);
+    }
+
+    // negative scales survive, on the node itself and through a parent
+    for (const glm::vec2& scale : { glm::vec2(2.0f, 3.0f), glm::vec2(-2.0f, 3.0f), glm::vec2(2.0f, -3.0f), glm::vec2(-2.0f, -3.0f) })
+    {
+        Node2d node(glm::vec3(1.0f, 2.0f, 0.5f), scale);
+        CHECK(glm::distance(node.getWorldPose(), node.getPose()) < 1e-4f);
+        CHECK(glm::distance(node.getWorldScale(), scale) < 1e-4f);
+
+        // uniform size, so the child has no shear
+        Node2d parent(glm::vec3(1.0f, 2.0f, 0.5f), glm::sign(scale) * 2.0f);
+        Node2d* child = new Node2d(glm::vec3(0.5f, 0.5f, 0.7f), scale);
+        parent.addChild(child);
+        CHECK(worldMatchesMatrix(*child));
+
+        const glm::quat rotation = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 3.0f)));
+        for (float z : { 1.0f, -1.0f })
+        {
+            const glm::vec3 scale3(scale, z);
+            Node3d node3(glm::vec3(1.0f, 2.0f, 3.0f), rotation, scale3);
+            CHECK(glm::abs(glm::dot(node3.getWorldRotation(), rotation)) > 0.9999f);
+            CHECK(glm::distance(node3.getWorldScale(), scale3) < 1e-4f);
+
+            Node3d parent3(glm::vec3(1.0f), rotation, glm::sign(scale3) * 2.0f);
+            Node3d* child3 = new Node3d(glm::vec3(0.5f), rotation, scale3);
+            parent3.addChild(child3);
+            CHECK(worldMatchesMatrix(*child3));
+        }
+    }
+
+    // a parent scaled to zero has no inverse, so the pose is left alone
+    {
+        Node2d parent(glm::vec3(0.0f), glm::vec2(0.0f));
+        Node2d* child = new Node2d(glm::vec3(1.0f, 2.0f, 0.5f));
+        parent.addChild(child);
+        child->setWorldPosition(glm::vec2(3.0f));
+        CHECK(child->getPose() == glm::vec3(1.0f, 2.0f, 0.5f));
+    }
+
+    // dragging under a transformed parent follows the mouse and does not spin
+    {
+        Scene scene;
+        Node2d* parent = new Node2d(glm::vec3(1.0f, 0.5f, 0.5f), glm::vec2(0.5f, 2.0f));
+        Drag* drag = new Drag(glm::vec3(0.2f, 0.1f, 0.3f), glm::vec2(0.1f), quad, solid, nullptr, Collider2D::box(1.0f, 1.0f));
+        parent->addChild(drag);
+        scene.addNode(parent);
+        scene.setSelectedDrag(drag);
+
+        const glm::vec3 start = drag->getWorldPose();
+        for (int i = 0; i < 10; ++i)
+        {
+            const glm::vec2 offset = static_cast<float>(i) * glm::vec2(0.1f, -0.05f);
+            drag->updateButton(0.016f, glm::vec2(start) + offset, false, true, false);
+            CHECK(glm::distance(drag->getWorldPose(), start + glm::vec3(offset, 0.0f)) < 1e-4f);
+        }
+        CHECK(drag->getPose().z == 0.3f);
+    }
+
+    std::cout << "transform checks passed" << std::endl;
+}
+
 } // namespace
 
 int main()
@@ -266,6 +396,7 @@ int main()
     Material solid(white);
 
     runHierarchyChecks(engine, quad, &solid);
+    runTransformChecks(quad, &solid);
 
     Model* parent = new Model(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec2(0.35f, 0.35f), quad, &solid, nullptr);
     parent->setColor(glm::vec4(0.35f, 0.55f, 0.85f, 1.0f));

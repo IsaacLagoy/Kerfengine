@@ -76,11 +76,6 @@ bool Button::shouldBeDown(bool wasDown, bool isHovered, bool mouseDown, bool mou
     return mousePressed && (wasDown || (mouseDown && isHovered));
 }
 
-void Button::draw(const glm::mat4& viewProjection)
-{
-    Model::draw(viewProjection);
-}
-
 void Button::onDown(float dt)
 {
     if (onDownCallback && !lockCallbacks)

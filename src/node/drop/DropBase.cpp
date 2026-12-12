@@ -166,7 +166,7 @@ bool DropBase::isParked(const Drag* piece)
 
 void DropBase::placeDrag(Drag* piece, const glm::vec2& worldXY)
 {
-    piece->setPose(glm::vec3(worldXY, piece->getWorldPose().z));
+    piece->setWorldPosition(worldXY);
 }
 
 } // namespace kerf

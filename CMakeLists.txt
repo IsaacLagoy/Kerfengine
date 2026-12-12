@@ -308,11 +308,11 @@ target_link_libraries(kerf PUBLIC
 )
 
 # --------------------------------------------------
-# Demo and test executables (one per .cpp in tests/demos and tests/functionality)
+# Demo and test executables (one per .cpp under tests/demos and tests/functionality)
 # --------------------------------------------------
 
 if(KERF_BUILD_EXAMPLES)
-    file(GLOB KERF_EXAMPLE_SOURCES CONFIGURE_DEPENDS
+    file(GLOB_RECURSE KERF_EXAMPLE_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/demos/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/functionality/*.cpp"
     )

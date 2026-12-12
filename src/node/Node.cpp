@@ -1,9 +1,6 @@
 #include <kerf/node/Node.h>  
 #include <kerf/scene/Scene.h>
-
 #include <algorithm>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/quaternion.hpp>
 
 
 namespace kerf {
@@ -47,7 +44,7 @@ void Node::addChild(Node* child)
     child->unlinkTreeOnly();
     childNodes.push_back(child);
     child->parentNode = this;
-    child->updateModelMatrix(modelMatrix);
+    child->refreshModelMatrix();
 
     if (oldScene != newScene)
     {
@@ -64,18 +61,11 @@ void Node::removeFromParent()
 
     if (scene)
     {
-        Node* root = scene->getRoot();
-        if (parentNode == root)
-        {
-            return;
-        }
-
-        root->addChild(this);
+        scene->getRoot()->addChild(this);
         return;
     }
 
-    unlinkTreeOnly();
-    updateModelMatrix(glm::mat4(1.0f));
+    removeFromScene();
 }
 
 void Node::removeFromScene()
@@ -87,7 +77,7 @@ void Node::removeFromScene()
 
     Scene* oldScene = scene;
     unlinkTreeOnly();
-    updateModelMatrix(glm::mat4(1.0f));
+    refreshModelMatrix();
 
     if (oldScene)
     {
@@ -120,40 +110,34 @@ Node* Node::getChild(std::size_t index) const
     return childNodes[index];
 }
 
-glm::mat4 Node::getModelMatrix() const 
+const glm::mat4& Node::getModelMatrix() const 
 { 
     return modelMatrix; 
 }
 
+const glm::mat4& Node::getLocalModelMatrix() const
+{
+    return localModelMatrix;
+}
+
+glm::mat4 Node::getParentModelMatrix() const
+{
+    return parentNode ? parentNode->modelMatrix : glm::mat4(1.0f);
+}
+
 glm::mat4 Node::getInverseModelMatrix() const
 {
-    return invModelMatrix;
-}
-
-void Node::computeModelMatrix(glm::mat4& modelMatrix, const glm::vec3& pose, const glm::vec2& scale)
-{
-    modelMatrix = glm::mat4(1.0f);
-    modelMatrix = glm::translate(modelMatrix, glm::vec3(pose.x, pose.y, 0.0f));
-    modelMatrix = glm::rotate(modelMatrix, pose.z, glm::vec3(0.0f, 0.0f, 1.0f));
-    modelMatrix = glm::scale(modelMatrix, glm::vec3(scale.x, scale.y, 1.0f));   
-}
-
-void Node::computeModelMatrix(glm::mat4& modelMatrix, const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale)
-{
-    modelMatrix = glm::mat4(1.0f);
-    modelMatrix = glm::translate(modelMatrix, position);
-    modelMatrix = modelMatrix * glm::mat4_cast(rotation);
-    modelMatrix = glm::scale(modelMatrix, scale);
+    return glm::inverse(modelMatrix);
 }
 
 glm::vec3 Node::pointToLocalSpace(const glm::vec3& point) const
 {
-    return glm::vec3(glm::inverse(modelMatrix) * glm::vec4(point, 1.0f));
+    return glm::vec3(getInverseModelMatrix() * glm::vec4(point, 1.0f));
 }
 
 glm::vec2 Node::pointToLocalSpace(const glm::vec2& point) const
 {
-    return glm::vec2(glm::inverse(modelMatrix) * glm::vec4(point, 0.0f, 1.0f));
+    return glm::vec2(getInverseModelMatrix() * glm::vec4(point, 0.0f, 1.0f));
 }
 
 void Node::update(float dt)
@@ -172,12 +156,14 @@ void Node::draw(const glm::mat4& viewProjection)
     }
 }
 
-void Node::enterScene(Scene* /*scene*/)
+void Node::enterScene(Scene* scene)
 {
+    (void) scene;
 }
 
-void Node::exitScene(Scene* /*scene*/)
+void Node::exitScene(Scene* scene)
 {
+    (void) scene;
 }
 
 void Node::unlinkTreeOnly()
@@ -239,28 +225,20 @@ bool Node::isDescendantOf(const Node* ancestor) const
 // Update Model Matrix
 // ------------------------------------------------------------
 
-void Node::updateModelMatrix(const glm::vec3& pose, const glm::vec2& scale)
+void Node::setLocalModelMatrix(const glm::mat4& localModelMatrix)
 {
-    computeModelMatrix(localModelMatrix, pose, scale);
-    updateModelMatrix(parentModelMatrix);
+    this->localModelMatrix = localModelMatrix;
+    refreshModelMatrix();
 }
 
-void Node::updateModelMatrix(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale)
+void Node::refreshModelMatrix()
 {
-    computeModelMatrix(localModelMatrix, position, rotation, scale);
-    updateModelMatrix(parentModelMatrix);
-}
-
-void Node::updateModelMatrix(const glm::mat4& parentModelMatrix)
-{
-    this->parentModelMatrix = parentModelMatrix;
-    modelMatrix = parentModelMatrix * localModelMatrix;
-    invModelMatrix = glm::inverse(modelMatrix);
+    modelMatrix = getParentModelMatrix() * localModelMatrix;
 
     // update children's model matrix
     for (Node* child : childNodes)
     {
-        child->updateModelMatrix(modelMatrix);
+        child->refreshModelMatrix();
     }
 }
 

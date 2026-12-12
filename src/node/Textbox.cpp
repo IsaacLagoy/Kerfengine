@@ -352,10 +352,8 @@ glm::mat4 Textbox::getBaseModelMatrix() const
 
     // Pivot is the world pose, so a parent transform moves and scales the text.
     // Textbox's own scale is 1; getWorldScale() is the composed parent scale.
-    glm::mat4 model, transModel;
-    Node::computeModelMatrix(transModel, glm::vec3(boxPos.x, boxPos.y, 0.0f), glm::vec2(1.0f));
-    Node::computeModelMatrix(model, getWorldPose(), getWorldScale());
-    return model * transModel;
+    return computeModelMatrix(getWorldPose(), getWorldScale())
+        * computeModelMatrix(glm::vec3(boxPos, 0.0f), glm::vec2(1.0f));
 }
 
 glm::mat4 Textbox::getTextModelMatrix() const
@@ -401,17 +399,12 @@ glm::mat4 Textbox::getTextModelMatrix() const
         -half.x + padding.x + extra.x,
         half.y - padding.y + extra.y,
         0.0f);
-    glm::mat4 local;
-    Node::computeModelMatrix(local, origin, glm::vec2(1.0f));
-    return getBaseModelMatrix() * local;
+    return getBaseModelMatrix() * computeModelMatrix(origin, glm::vec2(1.0f));
 }
 
 glm::mat4 Textbox::getTextboxModelMatrix() const
 {
-    glm::vec2 size = getEffectiveSize();
-    glm::mat4 local;
-    Node::computeModelMatrix(local, glm::vec3(0.0f), size);
-    return getBaseModelMatrix() * local;
+    return getBaseModelMatrix() * computeModelMatrix(glm::vec3(0.0f), getEffectiveSize());
 }
 
 glm::vec2 Textbox::getEffectiveSize() const

@@ -71,9 +71,4 @@ void RigidBody::unlinkRigidBody()
     prevRigidBody = nullptr;
 }
 
-void RigidBody::draw(const glm::mat4& viewProjection)
-{
-    Model::draw(viewProjection);
-}
-
 } // namespace kerf

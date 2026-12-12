@@ -213,7 +213,7 @@ bool DropAccordion::insertDrag(Drag* drag, int index)
 float DropAccordion::getLength() const
 {
     const Collider2D& collider = getCollider();
-    const float scaleX = getWorldScale().x;
+    const float scaleX = std::abs(getWorldScale().x);
 
     if (collider.type == ColliderType::BOX)
     {
@@ -224,9 +224,10 @@ float DropAccordion::getLength() const
 
 glm::vec2 DropAccordion::axis() const
 {
-    // local +x
+    // local +x, reversed when this node is mirrored along it
     const float r = getWorldPose().z;
-    return glm::vec2(std::cos(r), std::sin(r));
+    const float direction = getWorldScale().x < 0.0f ? -1.0f : 1.0f;
+    return direction * glm::vec2(std::cos(r), std::sin(r));
 }
 
 glm::vec2 DropAccordion::toFrame(const glm::vec2& world) const
