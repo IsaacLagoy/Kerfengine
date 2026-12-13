@@ -4,8 +4,8 @@
 
 namespace kerf {
 
-Drop::Drop(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : DropBase(pose, scale, mesh, material, shader, collider)
+Drop::Drop(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
+    : DropBase(position, angle, scale, mesh, material, shader, collider)
 {}
 
 Drop::~Drop()
@@ -36,7 +36,7 @@ bool Drop::canAccept(const Drag* incoming) const
 void Drop::accept(Drag* incoming)
 {
     drag = incoming;
-    placeDrag(incoming, glm::vec2(getWorldPose()));
+    placeDrag(incoming, glm::vec2(getWorldPosition()));
 }
 
 void Drop::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff)
@@ -55,7 +55,7 @@ void Drop::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown
         return;
     }
 
-    placeDrag(drag, glm::vec2(getWorldPose()));
+    placeDrag(drag, glm::vec2(getWorldPosition()));
 }
 
 Drag* Drop::getDrag() const

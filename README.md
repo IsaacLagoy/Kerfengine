@@ -27,6 +27,28 @@ Public headers include `<glad/glad.h>`. Linking `kerf::kerf` defines `GLFW_INCLU
 
 Default shaders, `unit.obj`, and `white.png` are embedded in the library. Extra demo assets on disk are only for the example programs.
 
+## Nodes
+
+Every node stores the same 3D transform. `Node3d` is the base class, and `Node2d` adds a 2D interface over the same data.
+
+```cpp
+Model2d* card = new Model2d(glm::vec2(0.5f, 0.0f), angle, glm::vec2(0.2f), mesh, material, shader);
+card->setPosition(glm::vec2(1.0f, 0.0f)); // keeps the layer
+card->setRotation(glm::radians(15.0f));   // around z
+card->setLayer(2.0f);                     // another name for setZ
+```
+
+- **Layers add up:** a child's layer is relative to its parent, so use small offsets. A child on layer 0 draws over its parent.
+- **2D nodes can tilt:** the 3D setters work on them too.
+
+```cpp
+Camera camera(width, height, 0.5f); // zoom, the view is 2 / zoom wide
+camera.setPosition(glm::vec2(1.0f, 0.0f));
+scene.setCamera(&camera);
+```
+
+The camera is not a node and is always orthographic. The scene does not own it, so keep it alive while the scene uses it. See `docs/perspective-and-ray-picking.md` for the perspective plans.
+
 ## Shaders
 
 Kerfengine currently copies its shaders into the build folder and may override user haders using the same name

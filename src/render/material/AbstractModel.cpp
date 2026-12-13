@@ -21,43 +21,20 @@ AbstractModel::AbstractModel(Mesh* mesh, Material* material, Shader* shader) :
     color(glm::vec4(1.0f))
 {}
 
-void AbstractModel::draw(
-    const glm::mat4& viewProjection,
-    const glm::mat4& modelMatrix,
-    std::optional<float> layer
-) {
+void AbstractModel::draw(const glm::mat4& viewProjection, const glm::mat4& modelMatrix)
+{
     if (!getMesh()) {
         return;
     }
 
-    bool is2d = layer.has_value();
-
-    // bind shader 
-    Shader* shader;
-    if (getShader()) 
-    {
-        shader = getShader();
-    } 
-    else if (is2d) 
-    {
-        shader = ShaderServer::getShader("default2d");
-    } 
-    else 
-    {
-        shader = ShaderServer::getShader("default3d");
-    }
+    // bind shader, falling back to the engine's default
+    Shader* shader = getShader() ? getShader() : ShaderServer::getShader("default");
     shader->bind();
-
 
     // upload uniforms
     shader->setUniform("uViewProjection", viewProjection);
     shader->setUniform("uModel", modelMatrix);
     shader->setUniform("uColor", color);
-
-    if (is2d) 
-    {
-        shader->setUniform("uLayer", layer.value());
-    }
 
     // bind material uniforms
     Texture* albedo = getMaterial() ? getMaterial()->getAlbedo() : nullptr;

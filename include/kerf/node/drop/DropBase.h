@@ -32,7 +32,7 @@ private:
     std::function<bool(const Drag*)> acceptDragCallback;
 
 public:
-    DropBase(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
+    DropBase(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
 
     // getters
     bool isLocked() const;

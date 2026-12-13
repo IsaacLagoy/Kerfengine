@@ -5,8 +5,8 @@
 
 namespace kerf {
 
-Drag::Drag(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : Button(pose, scale, mesh, material, shader, collider)
+Drag::Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
+    : Button(position, angle, scale, mesh, material, shader, collider)
 {
     relativePosition = glm::vec2(0.0f);
     velocity = glm::vec2(0.0f);
@@ -44,15 +44,15 @@ void Drag::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown
         return;
     }
 
-    const glm::vec2 pose2 = glm::vec2(getWorldPose());
+    const glm::vec2 current = glm::vec2(getWorldPosition());
     if (!wasDragging)
     {
         // grab offset in world space, first frame has no previous mouse sample
-        relativePosition = mousePosition - pose2;
+        relativePosition = mousePosition - current;
     }
 
     const glm::vec2 target = mousePosition - relativePosition;
-    velocity = target - pose2;
+    velocity = target - current;
     setWorldPosition(target);
     wasDragging = true;
 }

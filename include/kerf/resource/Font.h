@@ -13,7 +13,7 @@ class Texture;
  *
  * Metrics are in atlas pixels (the size used when the font was packed).
  * Layout scales them by style.size / Font::pixelHeight.
- * The scene then applies Node::scale to go from layout units to world space.
+ * The scene then applies Node3d::scale to go from layout units to world space.
  */
 struct Glyph {
     // How far to move the pen after this character (includes side bearings).

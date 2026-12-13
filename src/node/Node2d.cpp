@@ -1,17 +1,28 @@
 #include <kerf/node/Node2d.h>
-#include <glm/gtc/matrix_transform.hpp>
 
 
 namespace kerf {
-    
+
+namespace {
+
+const glm::vec3 kZAxis(0.0f, 0.0f, 1.0f);
+
+// direction of the rotated x axis in the xy plane
+float angleAroundZ(const glm::quat& rotation)
+{
+    const glm::vec3 x = rotation * glm::vec3(1.0f, 0.0f, 0.0f);
+    return glm::atan(x.y, x.x);
+}
+
+} // namespace
+
 // ------------------------------------------------------------
 // Constructors
 // ------------------------------------------------------------
 
-Node2d::Node2d(const glm::vec3& pose, const glm::vec2& scale) : pose(pose), scale(scale)
-{
-    updateModelMatrix();
-}
+Node2d::Node2d(const glm::vec2& position, float angle, const glm::vec2& scale) :
+    Node3d(glm::vec3(position, 0.0f), glm::angleAxis(angle, kZAxis), glm::vec3(scale, 1.0f))
+{}
 
 Node2d::~Node2d()
 {
@@ -22,78 +33,57 @@ Node2d::~Node2d()
 // Setters
 // ------------------------------------------------------------
 
-void Node2d::setPose(const glm::vec3& pose)
+void Node2d::setPosition(const glm::vec2& position)
 {
-    this->pose = pose;
-    updateModelMatrix();
+    setPosition(glm::vec3(position, getZ()));
+}
+
+void Node2d::setRotation(float angle)
+{
+    setRotation(glm::angleAxis(angle, kZAxis));
 }
 
 void Node2d::setScale(const glm::vec2& scale)
 {
-    this->scale = scale;
-    updateModelMatrix();
+    setScale(glm::vec3(scale, getScale().z));
 }
 
 void Node2d::setWorldPosition(const glm::vec2& worldPosition)
 {
     const glm::mat4 parent = getParentModelMatrix();
-    if (glm::determinant(parent) == 0.0f)
+    const glm::mat2 axes(parent);
+    if (glm::determinant(axes) == 0.0f)
     {
         return;
     }
 
-    const glm::vec2 local(glm::inverse(parent) * glm::vec4(worldPosition, 0.0f, 1.0f));
-    setPose(glm::vec3(local, pose.z));
+    // world position of this layer's origin, a tilted parent shifts it
+    const glm::vec2 origin(parent * glm::vec4(0.0f, 0.0f, getZ(), 1.0f));
+    setPosition(glm::inverse(axes) * (worldPosition - origin));
+}
+
+void Node2d::setLayer(float layer)
+{
+    setZ(layer);
 }
 
 // ------------------------------------------------------------
 // Getters
 // ------------------------------------------------------------
 
-glm::vec3 Node2d::getPose() const
+float Node2d::getLayer() const
 {
-    return pose;
+    return getZ();
 }
 
-glm::vec2 Node2d::getScale() const
+float Node2d::getAngle() const
 {
-    return scale;
+    return angleAroundZ(getRotation());
 }
 
-glm::vec3 Node2d::getWorldPose() const
+float Node2d::getWorldAngle() const
 {
-    // rotate the axis without this node's scale, so a negative scale is not read as a half turn
-    const glm::vec2 x = glm::mat2(getParentModelMatrix()) * glm::vec2(glm::cos(pose.z), glm::sin(pose.z));
-    const glm::vec2 position(getModelMatrix()[3]);
-    return glm::vec3(position, glm::atan(x.y, x.x));
-}
-
-glm::vec2 Node2d::getWorldScale() const
-{
-    const glm::mat4& model = getModelMatrix();
-    const bool parentMirrored = glm::determinant(glm::mat2(getParentModelMatrix())) < 0.0f;
-    const float signX = scale.x < 0.0f ? -1.0f : 1.0f;
-    const float signY = (scale.y < 0.0f) != parentMirrored ? -1.0f : 1.0f;
-    return glm::vec2(
-        signX * glm::length(glm::vec2(model[0])),
-        signY * glm::length(glm::vec2(model[1]))
-    );
-}
-
-// ------------------------------------------------------------
-// Model Matrix
-// ------------------------------------------------------------
-
-glm::mat4 Node2d::computeModelMatrix(const glm::vec3& pose, const glm::vec2& scale)
-{
-    glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(pose.x, pose.y, 0.0f));
-    modelMatrix = glm::rotate(modelMatrix, pose.z, glm::vec3(0.0f, 0.0f, 1.0f));
-    return glm::scale(modelMatrix, glm::vec3(scale, 1.0f));
-}
-
-void Node2d::updateModelMatrix()
-{
-    setLocalModelMatrix(computeModelMatrix(pose, scale));
+    return angleAroundZ(getWorldRotation());
 }
 
 } // namespace kerf

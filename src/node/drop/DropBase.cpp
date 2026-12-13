@@ -5,8 +5,8 @@
 
 namespace kerf {
 
-DropBase::DropBase(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : Button(pose, scale, mesh, material, shader, collider)
+DropBase::DropBase(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
+    : Button(position, angle, scale, mesh, material, shader, collider)
 {}
 
 bool DropBase::isLocked() const

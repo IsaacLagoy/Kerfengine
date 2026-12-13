@@ -8,7 +8,8 @@
 namespace kerf {
 
 StickyDrop::StickyDrop(
-    const glm::vec3& pose,
+    const glm::vec2& position,
+    float angle,
     const glm::vec2& scale,
     Mesh* mesh,
     Material* material,
@@ -16,7 +17,7 @@ StickyDrop::StickyDrop(
     const Collider2D& collider,
     float pullTime
 ) :
-    Drop(pose, scale, mesh, material, shader, collider),
+    Drop(position, angle, scale, mesh, material, shader, collider),
     pullBack(pullTime)
 {}
 
@@ -31,7 +32,7 @@ StickyDrop::~StickyDrop()
 
 void StickyDrop::update(float dt)
 {
-    Node::update(dt);
+    Node3d::update(dt);
 
     // nothing to reel in
     Drag* piece = getDrag();
@@ -58,13 +59,13 @@ void StickyDrop::update(float dt)
     }
 
     // needs to be pulled, start returning
-    if (pullBack.beginReturn(glm::vec2(piece->getWorldPose())))
+    if (pullBack.beginReturn(glm::vec2(piece->getWorldPosition())))
     {
         piece->setLocked(true);
     }
 
     // ease toward the slot; advance() lands exactly on it when done
-    placeDrag(piece, pullBack.advance(dt, glm::vec2(getWorldPose())));
+    placeDrag(piece, pullBack.advance(dt, glm::vec2(getWorldPosition())));
 
     // done returning
     if (pullBack.isSeated())
@@ -100,7 +101,7 @@ void StickyDrop::updateButton(float dt, const glm::vec2& mousePosition, bool mou
         if (getIsHovered())
         {
             pullBack.seat();
-            placeDrag(piece, glm::vec2(getWorldPose()));
+            placeDrag(piece, glm::vec2(getWorldPosition()));
             return;
         }
 
@@ -109,14 +110,14 @@ void StickyDrop::updateButton(float dt, const glm::vec2& mousePosition, bool mou
         return;
     }
 
-    // keep ownership and let update() ease the pose while returning
+    // keep ownership and let update() ease the position while returning
     if (pullBack.isReturning())
     {
         return;
     }
 
     // recenter drag to here
-    placeDrag(piece, glm::vec2(getWorldPose()));
+    placeDrag(piece, glm::vec2(getWorldPosition()));
 }
 
 float StickyDrop::getPullTime() const

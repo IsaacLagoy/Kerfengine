@@ -1,5 +1,6 @@
 #include <kerf/kerf.h>
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 
@@ -18,24 +19,27 @@ using namespace kerf;
 
 namespace {
 
-RigidBody* makeBody(Mesh* mesh, Material* material, const glm::vec3& pose, const glm::vec3& velocity)
+RigidBody* makeBody(Mesh* mesh, Material* material, const glm::vec2& velocity)
 {
     return new RigidBody(
-        pose,
+        glm::vec2(0.0f),
+        0.0f,
         glm::vec2(0.1f, 0.1f),
         mesh,
         material,
         nullptr,
         Collider2D::box(1.0f, 1.0f),
         1.0f,
-        velocity
+        velocity,
+        0.0f
     );
 }
 
-Button* makeButton(Mesh* mesh, Material* material, const glm::vec3& pose)
+Button* makeButton(Mesh* mesh, Material* material, const glm::vec2& position)
 {
     return new Button(
-        pose,
+        position,
+        0.0f,
         glm::vec2(0.1f, 0.1f),
         mesh,
         material,
@@ -50,9 +54,9 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
     Mouse& mouse = engine.getMouse();
 
     {
-        Node* parent = new Node();
-        Node* child = new Node();
-        Node* grandchild = new Node();
+        Node3d* parent = new Node3d();
+        Node3d* child = new Node3d();
+        Node3d* grandchild = new Node3d();
 
         parent->addChild(child);
         child->addChild(grandchild);
@@ -76,9 +80,9 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         Scene scene;
         scene.setCamera(&camera);
 
-        Node* wrapper = new Node();
-        RigidBody* body = makeBody(quad, solid, glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-        Button* button = makeButton(quad, solid, glm::vec3(0.2f, 0.0f, 0.0f));
+        Node3d* wrapper = new Node3d();
+        RigidBody* body = makeBody(quad, solid, glm::vec2(1.0f, 0.0f));
+        Button* button = makeButton(quad, solid, glm::vec2(0.2f, 0.0f));
         wrapper->addChild(body);
         wrapper->addChild(button);
 
@@ -99,9 +103,9 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         CHECK(scene.getRigidBodyCount() == 1);
         CHECK(scene.getButtonCount() == 1);
 
-        glm::vec3 poseBefore = body->getPose();
+        glm::vec3 positionBefore = body->getPosition();
         scene.update(0.016f, mouse);
-        CHECK(body->getPose().x > poseBefore.x);
+        CHECK(body->getPosition().x > positionBefore.x);
 
         scene.removeNode(wrapper);
 
@@ -114,9 +118,9 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         CHECK(scene.getRigidBodyCount() == 0);
         CHECK(scene.getButtonCount() == 0);
 
-        glm::vec3 frozen = body->getPose();
+        glm::vec3 frozen = body->getPosition();
         scene.update(0.016f, mouse);
-        CHECK(body->getPose() == frozen);
+        CHECK(body->getPosition() == frozen);
 
         delete wrapper;
     }
@@ -125,9 +129,9 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         Scene scene;
         scene.setCamera(&camera);
 
-        Node* wrapper = new Node();
-        RigidBody* body = makeBody(quad, solid, glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-        Node* nested = new Node();
+        Node3d* wrapper = new Node3d();
+        RigidBody* body = makeBody(quad, solid, glm::vec2(1.0f, 0.0f));
+        Node3d* nested = new Node3d();
         wrapper->addChild(nested);
         nested->addChild(body);
         scene.addNode(wrapper);
@@ -141,9 +145,9 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         CHECK(wrapper->getChildCount() == 0);
         CHECK(scene.getRigidBodyCount() == 1);
 
-        glm::vec3 poseBefore = body->getPose();
+        glm::vec3 positionBefore = body->getPosition();
         scene.update(0.016f, mouse);
-        CHECK(body->getPose().x > poseBefore.x);
+        CHECK(body->getPosition().x > positionBefore.x);
 
         nested->removeFromParent();
         CHECK(nested->getParent() == wrapper->getParent());
@@ -154,10 +158,10 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         Scene scene;
         scene.setCamera(&camera);
 
-        Node* a = new Node();
-        Node* b = new Node();
-        Node* moved = new Node();
-        Node* keptChild = new Node();
+        Node3d* a = new Node3d();
+        Node3d* b = new Node3d();
+        Node3d* moved = new Node3d();
+        Node3d* keptChild = new Node3d();
         moved->addChild(keptChild);
 
         scene.addNode(a);
@@ -185,12 +189,12 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         sceneA.setCamera(&camera);
         sceneB.setCamera(&camera);
 
-        Node* fromA = new Node();
-        RigidBody* body = makeBody(quad, solid, glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+        Node3d* fromA = new Node3d();
+        RigidBody* body = makeBody(quad, solid, glm::vec2(1.0f, 0.0f));
         fromA->addChild(body);
         sceneA.addNode(fromA);
 
-        Node* inB = new Node();
+        Node3d* inB = new Node3d();
         sceneB.addNode(inB);
 
         CHECK(fromA->getScene() == &sceneA);
@@ -207,21 +211,21 @@ void runHierarchyChecks(Engine& engine, Mesh* quad, Material* solid)
         CHECK(sceneA.getRigidBodyCount() == 0);
         CHECK(sceneB.getRigidBodyCount() == 1);
 
-        glm::vec3 poseBefore = body->getPose();
+        glm::vec3 positionBefore = body->getPosition();
         sceneA.update(0.016f, mouse);
-        CHECK(body->getPose() == poseBefore);
+        CHECK(body->getPosition() == positionBefore);
         sceneB.update(0.016f, mouse);
-        CHECK(body->getPose().x > poseBefore.x);
+        CHECK(body->getPosition().x > positionBefore.x);
     }
 
     {
         Scene scene;
         scene.setCamera(&camera);
 
-        Node* parent = new Node();
-        Node* siblingKeep = new Node();
-        Node* mid = new Node();
-        RigidBody* doomed = makeBody(quad, solid, glm::vec3(0.0f), glm::vec3(0.0f));
+        Node3d* parent = new Node3d();
+        Node3d* siblingKeep = new Node3d();
+        Node3d* mid = new Node3d();
+        RigidBody* doomed = makeBody(quad, solid, glm::vec2(0.0f));
         mid->addChild(doomed);
         parent->addChild(siblingKeep);
         parent->addChild(mid);
@@ -258,17 +262,28 @@ bool isNear(const glm::mat4& a, const glm::mat4& b)
     return true;
 }
 
-// world pose and scale should rebuild the model matrix
-bool worldMatchesMatrix(const Node2d& node)
-{
-    return isNear(Node2d::computeModelMatrix(node.getWorldPose(), node.getWorldScale()), node.getModelMatrix());
-}
-
+// world position, rotation and scale should rebuild the model matrix
 bool worldMatchesMatrix(const Node3d& node)
 {
     return isNear(
         Node3d::computeModelMatrix(node.getWorldPosition(), node.getWorldRotation(), node.getWorldScale()),
         node.getModelMatrix());
+}
+
+bool isNear(float a, float b)
+{
+    return glm::abs(a - b) < 1e-4f;
+}
+
+bool isNear(const glm::vec3& a, const glm::vec3& b)
+{
+    return glm::distance(a, b) < 1e-4f;
+}
+
+// same turn, q and -q are equal rotations
+bool isNear(const glm::quat& a, const glm::quat& b)
+{
+    return glm::abs(glm::dot(a, b)) > 0.9999f;
 }
 
 void runTransformChecks(Mesh* quad, Material* solid)
@@ -277,14 +292,15 @@ void runTransformChecks(Mesh* quad, Material* solid)
 
     // matrix getters follow the tree
     {
-        Node2d* parent = new Node2d(glm::vec3(1.0f, 2.0f, 0.5f), glm::vec2(2.0f, 3.0f));
-        Node2d* child = new Node2d(glm::vec3(0.5f, -1.0f, 0.25f));
-        Node2d* grandchild = new Node2d(glm::vec3(0.1f, 0.2f, 0.3f));
+        Node2d* parent = new Node2d(glm::vec2(1.0f, 2.0f), 0.5f, glm::vec2(2.0f, 3.0f));
+        Node2d* child = new Node2d(glm::vec2(0.5f, -1.0f), 0.25f);
+        Node2d* grandchild = new Node2d(glm::vec2(0.1f, 0.2f), 0.3f);
         CHECK(child->getParentModelMatrix() == identity);
 
         child->addChild(grandchild);
         parent->addChild(child);
-        parent->setPose(glm::vec3(-1.0f, 0.5f, 1.0f));
+        parent->setPosition(glm::vec2(-1.0f, 0.5f));
+        parent->setRotation(1.0f);
 
         CHECK(child->getParentModelMatrix() == parent->getModelMatrix());
         CHECK(isNear(child->getModelMatrix(), parent->getModelMatrix() * child->getLocalModelMatrix()));
@@ -304,29 +320,83 @@ void runTransformChecks(Mesh* quad, Material* solid)
     {
         Node2d node;
         CHECK(node.getModelMatrix() == identity);
-        node.setPose(glm::vec3(1.0f, 2.0f, glm::radians(90.0f)));
+        node.setPosition(glm::vec2(1.0f, 2.0f));
+        node.setRotation(glm::radians(90.0f));
         node.setScale(glm::vec2(2.0f, 3.0f));
         // local (1, 1) scales to (2, 3), turns to (-3, 2), then moves by (1, 2)
-        CHECK(glm::distance(glm::vec2(node.getModelMatrix() * glm::vec4(1.0f, 1.0f, 0.0f, 1.0f)), glm::vec2(-2.0f, 4.0f)) < 1e-4f);
+        CHECK(isNear(glm::vec3(node.getModelMatrix() * glm::vec4(1.0f, 1.0f, 0.0f, 1.0f)), glm::vec3(-2.0f, 4.0f, 0.0f)));
 
         Node3d node3;
         CHECK(node3.getModelMatrix() == identity);
         node3.setPosition(glm::vec3(1.0f, 2.0f, 3.0f));
         node3.setRotation(glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
         node3.setScale(glm::vec3(2.0f, 3.0f, 4.0f));
-        CHECK(glm::distance(glm::vec3(node3.getModelMatrix() * glm::vec4(1.0f)), glm::vec3(-2.0f, 4.0f, 7.0f)) < 1e-4f);
+        CHECK(isNear(glm::vec3(node3.getModelMatrix() * glm::vec4(1.0f)), glm::vec3(-2.0f, 4.0f, 7.0f)));
+
+        node3.setX(5.0f);
+        node3.setY(6.0f);
+        node3.setZ(7.0f);
+        CHECK(node3.getPosition() == glm::vec3(5.0f, 6.0f, 7.0f));
+        CHECK(node3.getX() == 5.0f && node3.getY() == 6.0f && node3.getZ() == 7.0f);
+        CHECK(node3.getWorldPosition() == node3.getPosition());
+    }
+
+    // 2d setters leave depth alone, 3d setters still work on a 2d node
+    {
+        Node2d node;
+        node.setLayer(4.0f);
+        CHECK(node.getZ() == 4.0f);
+        node.setZ(3.0f);
+        CHECK(node.getLayer() == 3.0f);
+
+        node.setPosition(glm::vec2(1.0f, 2.0f));
+        CHECK(node.getPosition() == glm::vec3(1.0f, 2.0f, 3.0f));
+        node.setWorldPosition(glm::vec2(5.0f, 6.0f));
+        CHECK(node.getPosition() == glm::vec3(5.0f, 6.0f, 3.0f));
+        node.setPosition(glm::vec3(7.0f, 8.0f, 9.0f));
+        CHECK(node.getPosition() == glm::vec3(7.0f, 8.0f, 9.0f));
+
+        node.setScale(glm::vec3(1.0f, 1.0f, 5.0f));
+        node.setScale(glm::vec2(2.0f, 3.0f));
+        CHECK(node.getScale() == glm::vec3(2.0f, 3.0f, 5.0f));
+
+        const glm::quat tilt = glm::angleAxis(0.5f, glm::vec3(1.0f, 0.0f, 0.0f));
+        node.setRotation(tilt);
+        CHECK(node.getRotation() == tilt);
+
+        // angles wrap to +-pi
+        node.setRotation(0.7f);
+        CHECK(isNear(node.getAngle(), 0.7f));
+        node.setRotation(0.7f + glm::two_pi<float>());
+        CHECK(isNear(node.getAngle(), 0.7f));
+        node.setRotation(-3.0f);
+        CHECK(isNear(node.getAngle(), -3.0f));
+    }
+
+    // layers add up through parents
+    {
+        Node2d parent;
+        parent.setLayer(2.0f);
+        Node2d* child = new Node2d();
+        child->setLayer(0.5f);
+        parent.addChild(child);
+        CHECK(isNear(child->getWorldPosition().z, 2.5f));
+        parent.setLayer(-1.0f);
+        CHECK(isNear(child->getWorldPosition().z, -0.5f));
+        CHECK(child->getLayer() == 0.5f);
     }
 
     // negative scales survive, on the node itself and through a parent
     for (const glm::vec2& scale : { glm::vec2(2.0f, 3.0f), glm::vec2(-2.0f, 3.0f), glm::vec2(2.0f, -3.0f), glm::vec2(-2.0f, -3.0f) })
     {
-        Node2d node(glm::vec3(1.0f, 2.0f, 0.5f), scale);
-        CHECK(glm::distance(node.getWorldPose(), node.getPose()) < 1e-4f);
-        CHECK(glm::distance(node.getWorldScale(), scale) < 1e-4f);
+        Node2d node(glm::vec2(1.0f, 2.0f), 0.5f, scale);
+        CHECK(isNear(node.getWorldPosition(), node.getPosition()));
+        CHECK(isNear(node.getWorldAngle(), 0.5f));
+        CHECK(isNear(node.getWorldScale(), glm::vec3(scale, 1.0f)));
 
         // uniform size, so the child has no shear
-        Node2d parent(glm::vec3(1.0f, 2.0f, 0.5f), glm::sign(scale) * 2.0f);
-        Node2d* child = new Node2d(glm::vec3(0.5f, 0.5f, 0.7f), scale);
+        Node2d parent(glm::vec2(1.0f, 2.0f), 0.5f, glm::sign(scale) * 2.0f);
+        Node2d* child = new Node2d(glm::vec2(0.5f, 0.5f), 0.7f, scale);
         parent.addChild(child);
         CHECK(worldMatchesMatrix(*child));
 
@@ -335,45 +405,113 @@ void runTransformChecks(Mesh* quad, Material* solid)
         {
             const glm::vec3 scale3(scale, z);
             Node3d node3(glm::vec3(1.0f, 2.0f, 3.0f), rotation, scale3);
-            CHECK(glm::abs(glm::dot(node3.getWorldRotation(), rotation)) > 0.9999f);
-            CHECK(glm::distance(node3.getWorldScale(), scale3) < 1e-4f);
+            CHECK(isNear(node3.getWorldRotation(), rotation));
+            CHECK(isNear(node3.getWorldScale(), scale3));
 
             Node3d parent3(glm::vec3(1.0f), rotation, glm::sign(scale3) * 2.0f);
             Node3d* child3 = new Node3d(glm::vec3(0.5f), rotation, scale3);
             parent3.addChild(child3);
             CHECK(worldMatchesMatrix(*child3));
+
+            child3->setWorldPosition(glm::vec3(3.0f, -2.0f, 1.0f));
+            CHECK(isNear(child3->getWorldPosition(), glm::vec3(3.0f, -2.0f, 1.0f)));
         }
     }
 
-    // a parent scaled to zero has no inverse, so the pose is left alone
+    // a sheared child still reports a pure rotation along its x axis
     {
-        Node2d parent(glm::vec3(0.0f), glm::vec2(0.0f));
-        Node2d* child = new Node2d(glm::vec3(1.0f, 2.0f, 0.5f));
+        Node2d parent(glm::vec2(0.0f), 0.0f, glm::vec2(0.5f, 2.0f));
+        Node2d* child = new Node2d(glm::vec2(0.0f), 0.6f);
         parent.addChild(child);
-        child->setWorldPosition(glm::vec2(3.0f));
-        CHECK(child->getPose() == glm::vec3(1.0f, 2.0f, 0.5f));
+
+        const glm::vec3 x(child->getModelMatrix()[0]);
+        CHECK(isNear(child->getWorldAngle(), std::atan2(x.y, x.x)));
+        CHECK(isNear(child->getWorldRotation() * glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
     }
 
-    // dragging under a transformed parent follows the mouse and does not spin
+    // a parent scaled to zero has no inverse, so the position is left alone
+    for (const glm::vec2& scale : { glm::vec2(0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(0.0f, 1.0f) })
+    {
+        Node2d parent(glm::vec2(0.0f), 0.0f, scale);
+        Node2d* child = new Node2d(glm::vec2(1.0f, 2.0f), 0.5f);
+        parent.addChild(child);
+        child->setWorldPosition(glm::vec2(3.0f));
+        child->setWorldPosition(glm::vec3(3.0f));
+        CHECK(child->getPosition() == glm::vec3(1.0f, 2.0f, 0.0f));
+        CHECK(isNear(glm::length(child->getWorldRotation()), 1.0f));
+    }
+
+    // a spinning body keeps its tilt
+    {
+        RigidBody body(glm::vec2(0.0f), 0.2f, glm::vec2(1.0f), quad, solid, nullptr, Collider2D::box(1.0f, 1.0f), 1.0f, glm::vec2(1.0f, 2.0f), 3.0f);
+        body.setLayer(5.0f);
+        body.update(0.1f);
+        CHECK(isNear(body.getPosition(), glm::vec3(0.1f, 0.2f, 5.0f)));
+        CHECK(isNear(body.getAngle(), 0.5f));
+
+        const glm::quat tilt = glm::angleAxis(0.5f, glm::vec3(1.0f, 0.0f, 0.0f));
+        body.setRotation(tilt);
+        body.update(0.1f);
+        CHECK(isNear(body.getRotation(), glm::angleAxis(0.3f, glm::vec3(0.0f, 0.0f, 1.0f)) * tilt));
+    }
+
+    // dragging under a transformed parent follows the mouse, does not spin and keeps its layer
     {
         Scene scene;
-        Node2d* parent = new Node2d(glm::vec3(1.0f, 0.5f, 0.5f), glm::vec2(0.5f, 2.0f));
-        Drag* drag = new Drag(glm::vec3(0.2f, 0.1f, 0.3f), glm::vec2(0.1f), quad, solid, nullptr, Collider2D::box(1.0f, 1.0f));
+        Node2d* parent = new Node2d(glm::vec2(1.0f, 0.5f), 0.5f, glm::vec2(0.5f, 2.0f));
+        parent->setLayer(1.0f);
+        Drag* drag = new Drag(glm::vec2(0.2f, 0.1f), 0.3f, glm::vec2(0.1f), quad, solid, nullptr, Collider2D::box(1.0f, 1.0f));
+        drag->setLayer(0.7f);
         parent->addChild(drag);
         scene.addNode(parent);
         scene.setSelectedDrag(drag);
 
-        const glm::vec3 start = drag->getWorldPose();
+        const glm::quat rotation = drag->getRotation();
+        const glm::vec3 start = drag->getWorldPosition();
         for (int i = 0; i < 10; ++i)
         {
             const glm::vec2 offset = static_cast<float>(i) * glm::vec2(0.1f, -0.05f);
             drag->updateButton(0.016f, glm::vec2(start) + offset, false, true, false);
-            CHECK(glm::distance(drag->getWorldPose(), start + glm::vec3(offset, 0.0f)) < 1e-4f);
+            CHECK(isNear(drag->getWorldPosition(), start + glm::vec3(offset, 0.0f)));
         }
-        CHECK(drag->getPose().z == 0.3f);
+        CHECK(drag->getRotation() == rotation);
+        CHECK(drag->getLayer() == 0.7f);
     }
 
     std::cout << "transform checks passed" << std::endl;
+}
+
+// exposes the matrix the background is drawn with
+class TestTextbox : public Textbox {
+public:
+    using Textbox::Textbox;
+    using Textbox::getTextboxModelMatrix;
+};
+
+void runTextboxChecks(Material* solid)
+{
+    FontServer::loadFont("arial", "resources/font/Arial.ttf", 32.0f);
+    const TextContent content{ FontServer::getFont("arial"), { { "hi", TextStyle{ 0.1f } } } };
+
+    Node2d parent(glm::vec2(1.0f, 2.0f), glm::radians(90.0f), glm::vec2(2.0f, 3.0f));
+    parent.setLayer(1.0f);
+    TestTextbox* textbox = new TestTextbox(
+        content, glm::vec2(0.5f, 0.0f), 0.0f, glm::vec2(1.0f, 0.5f), glm::vec2(-1.0f), glm::vec2(0.0f),
+        TextLayout::Wrap::NONE, TextLayout::Alignment::CENTER, glm::bvec2(true), TextLayout::Alignment::TOP_LEFT, solid, nullptr);
+    textbox->setLayer(0.5f);
+    parent.addChild(textbox);
+    CHECK(textbox->getSize() == glm::vec2(1.0f, 0.5f));
+
+    // the unit mesh spans +-0.5, the top left corner sits on the position
+    const glm::mat4 matrix = textbox->getTextboxModelMatrix();
+    CHECK(isNear(glm::vec3(matrix * glm::vec4(-0.5f, 0.5f, 0.0f, 1.0f)), glm::vec3(1.0f, 3.0f, 1.5f)));
+    CHECK(isNear(glm::vec3(matrix * glm::vec4(0.5f, -0.5f, 0.0f, 1.0f)), glm::vec3(2.5f, 5.0f, 1.5f)));
+
+    // a tilt reaches the text as well
+    textbox->setRotation(glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f)));
+    CHECK(isNear(glm::vec3(glm::normalize(textbox->getTextboxModelMatrix()[0])), glm::vec3(0.0f, 0.0f, -1.0f)));
+
+    std::cout << "textbox checks passed" << std::endl;
 }
 
 } // namespace
@@ -397,12 +535,13 @@ int main()
 
     runHierarchyChecks(engine, quad, &solid);
     runTransformChecks(quad, &solid);
+    runTextboxChecks(&solid);
 
-    Model* parent = new Model(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec2(0.35f, 0.35f), quad, &solid, nullptr);
+    Model2d* parent = new Model2d(glm::vec2(0.0f, 0.0f), 0.0f, glm::vec2(0.35f, 0.35f), quad, &solid, nullptr);
     parent->setColor(glm::vec4(0.35f, 0.55f, 0.85f, 1.0f));
     parent->setLayer(0.0f);
 
-    Model* child = new Model(glm::vec3(0.7f, 0.0f, 0.0f), glm::vec2(0.18f, 0.18f), quad, &solid, nullptr);
+    Model2d* child = new Model2d(glm::vec2(0.7f, 0.0f), 0.0f, glm::vec2(0.18f, 0.18f), quad, &solid, nullptr);
     child->setColor(glm::vec4(0.90f, 0.45f, 0.25f, 1.0f));
     child->setLayer(1.0f);
     parent->addChild(child);
@@ -412,9 +551,7 @@ int main()
 
     while (!engine.shouldClose())
     {
-        glm::vec3 pose = parent->getPose();
-        pose.z += 0.02f;
-        parent->setPose(pose);
+        parent->setRotation(parent->getAngle() + 0.02f);
 
         engine.update();
         engine.scenePass(sceneColor);

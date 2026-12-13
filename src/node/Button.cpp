@@ -5,11 +5,11 @@
 namespace kerf {
     
 Button::Button()
-    : Model()
+    : Model2d()
 {}
 
-Button::Button(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : Model(pose, scale, mesh, material, shader)
+Button::Button(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
+    : Model2d(position, angle, scale, mesh, material, shader)
 {
     this->collider = collider;
 }

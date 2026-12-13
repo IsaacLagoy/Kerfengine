@@ -19,7 +19,8 @@ private:
 
 public:
     StickyDrop(
-        const glm::vec3& pose,
+        const glm::vec2& position,
+        float angle,
         const glm::vec2& scale,
         Mesh* mesh,
         Material* material,

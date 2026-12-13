@@ -1,6 +1,6 @@
 #include <kerf/scene/Scene.h>
 #include <kerf/scene/InputScope.h>
-#include <kerf/node/Node.h>
+#include <kerf/node/Node3d.h>
 #include <kerf/node/RigidBody.h>
 #include <kerf/node/Button.h>
 #include <kerf/node/Drag.h>
@@ -14,7 +14,7 @@ namespace kerf {
 Scene::Scene()
 {
     // create root node
-    root = new Node();
+    root = new Node3d();
     root->scene = this;
 
     // create rigid body doubly-linked list
@@ -58,7 +58,7 @@ Camera* Scene::getCamera() const
 // node management
 // ------------------------------------------------
 
-void Scene::addNode(Node* node)
+void Scene::addNode(Node3d* node)
 {
     if (!node)
     {
@@ -68,7 +68,7 @@ void Scene::addNode(Node* node)
     root->addChild(node);
 }
 
-void Scene::removeNode(Node* node)
+void Scene::removeNode(Node3d* node)
 {
     if (!node || node == root)
     {
@@ -122,7 +122,7 @@ const InputScope* Scene::getInputScope() const
     return inputScope;
 }
 
-Node* Scene::getRoot() const
+Node3d* Scene::getRoot() const
 {
     return root;
 }
@@ -153,7 +153,7 @@ Button* Scene::getButtonTail() const
 
 void Scene::draw() const
 {
-    // Camera once per frame; each Model/Text bind()s its own shader and
+    // Camera once per frame; each model/text bind()s its own shader and
     // writes uViewProjection after that bind.
     glm::mat4 viewProjection(1.0f);
     if (camera) 
@@ -173,6 +173,12 @@ void Scene::update(float dt, Mouse& mouse)
 {
     // update node tree
     root->update(dt);
+
+    // buttons need a camera to place the mouse in the world
+    if (!camera)
+    {
+        return;
+    }
 
     // update buttons
     const glm::vec2 mousePosition = mouse.mouseWorld(*camera);

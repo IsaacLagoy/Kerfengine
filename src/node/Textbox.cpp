@@ -3,6 +3,7 @@
 #include <kerf/resource/ShaderServer.h>
 #include <kerf/resource/TextureServer.h>
 #include <kerf/resource/ObjServer.h>
+#include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <stdexcept>
 
@@ -16,7 +17,8 @@ struct TextVertex {
 
 Textbox::Textbox(
     const TextContent& content,
-    const glm::vec3& pose, 
+    const glm::vec2& position,
+    float angle,
     const glm::vec2& minSize,
     const glm::vec2& maxSize,
     const glm::vec2& padding,
@@ -28,7 +30,7 @@ Textbox::Textbox(
     Shader* shader,
     float lineGapScale
 ) :
-    Model(pose, glm::vec2(1.0f), ObjServer::getMesh("unit"), material, shader),
+    Model2d(position, angle, glm::vec2(1.0f), ObjServer::getMesh("unit"), material, shader),
     content(content),
     wrap(wrap),
     alignment(alignment),
@@ -178,7 +180,7 @@ void Textbox::draw(const glm::mat4& viewProjection)
 
     if (getColor().a > 0.0f)
     {
-        AbstractModel::draw(viewProjection, getTextboxModelMatrix(), layer);
+        AbstractModel::draw(viewProjection, getTextboxModelMatrix());
     }
 
     // draw text TODO comment
@@ -204,12 +206,6 @@ void Textbox::draw(const glm::mat4& viewProjection)
         if (loc >= 0)
         {
             glUniformMatrix4fv(loc, 1, GL_FALSE, glm::value_ptr(getTextModelMatrix()));
-        }
-
-        loc = textShader->getUniformLocation("uLayer");
-        if (loc >= 0)
-        {
-            glUniform1f(loc, getLayer());
         }
 
         // Atlas coverage is in .r; blend with scene sprites then restore GL state.
@@ -243,7 +239,7 @@ void Textbox::draw(const glm::mat4& viewProjection)
     }
 
     // draw children
-    Node::draw(viewProjection);
+    Node3d::draw(viewProjection);
 }
 
 // TODO comment
@@ -338,7 +334,7 @@ glm::mat4 Textbox::getBaseModelMatrix() const
     glm::vec2 size = getEffectiveSize();
     glm::vec2 half = 0.5f * size;
 
-    // compute pose based on alignment
+    // offset from the pivot based on alignment
     glm::vec2 boxPos(0.0f);
     switch (poseAlignment) 
     {
@@ -350,10 +346,11 @@ glm::mat4 Textbox::getBaseModelMatrix() const
         default: throw std::invalid_argument("Invalid pose alignment");
     }
 
-    // Pivot is the world pose, so a parent transform moves and scales the text.
+    // Pivot is the world position, so a parent transform moves and scales the text.
+    // Rebuilt from world parts rather than the model matrix, so a parent never shears it.
     // Textbox's own scale is 1; getWorldScale() is the composed parent scale.
-    return computeModelMatrix(getWorldPose(), getWorldScale())
-        * computeModelMatrix(glm::vec3(boxPos, 0.0f), glm::vec2(1.0f));
+    const glm::mat4 world = computeModelMatrix(getWorldPosition(), getWorldRotation(), getWorldScale());
+    return glm::translate(world, glm::vec3(boxPos, 0.0f));
 }
 
 glm::mat4 Textbox::getTextModelMatrix() const
@@ -399,12 +396,12 @@ glm::mat4 Textbox::getTextModelMatrix() const
         -half.x + padding.x + extra.x,
         half.y - padding.y + extra.y,
         0.0f);
-    return getBaseModelMatrix() * computeModelMatrix(origin, glm::vec2(1.0f));
+    return glm::translate(getBaseModelMatrix(), origin);
 }
 
 glm::mat4 Textbox::getTextboxModelMatrix() const
 {
-    return getBaseModelMatrix() * computeModelMatrix(glm::vec3(0.0f), getEffectiveSize());
+    return glm::scale(getBaseModelMatrix(), glm::vec3(getEffectiveSize(), 1.0f));
 }
 
 glm::vec2 Textbox::getEffectiveSize() const

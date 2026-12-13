@@ -39,7 +39,7 @@ public:
      * @brief Bake a .ttf into an atlas and store it under fontName.
      *
      * pixelHeight is raster resolution only. Display size is TextStyle.size
-     * and Node::scale.
+     * and Node3d::scale.
      */
     static void loadFont(const std::string& fontName, const std::string& fontPath, float pixelHeight);
 

@@ -16,7 +16,8 @@ constexpr float kLayerStep = 0.01f;
 } // namespace
 
 DropAccordion::DropAccordion(
-    const glm::vec3& pose,
+    const glm::vec2& position,
+    float angle,
     const glm::vec2& scale,
     Mesh* mesh,
     Material* material,
@@ -24,7 +25,7 @@ DropAccordion::DropAccordion(
     const Collider2D& collider,
     float followSpeed
 ) :
-    DropBase(pose, scale, mesh, material, shader, collider),
+    DropBase(position, angle, scale, mesh, material, shader, collider),
     followSpeed(followSpeed)
 {}
 
@@ -93,7 +94,7 @@ void DropAccordion::layout(float dt, bool mousePressed)
         // in the user's hand: it follows the mouse, its slot is the gap
         if (isCarried(item.drag, mousePressed))
         {
-            item.pos = toFrame(glm::vec2(item.drag->getWorldPose()));
+            item.pos = toFrame(glm::vec2(item.drag->getWorldPosition()));
             continue;
         }
 
@@ -166,7 +167,7 @@ void DropAccordion::accept(Drag* incoming)
     }
 
     // glide in from wherever it was released
-    const glm::vec2 from = toFrame(glm::vec2(incoming->getWorldPose()));
+    const glm::vec2 from = toFrame(glm::vec2(incoming->getWorldPosition()));
     items.insert(items.begin() + std::clamp(index, 0, static_cast<int>(items.size())), Item{incoming, from});
 
     pending = nullptr;
@@ -225,7 +226,7 @@ float DropAccordion::getLength() const
 glm::vec2 DropAccordion::axis() const
 {
     // local +x, reversed when this node is mirrored along it
-    const float r = getWorldPose().z;
+    const float r = getWorldAngle();
     const float direction = getWorldScale().x < 0.0f ? -1.0f : 1.0f;
     return direction * glm::vec2(std::cos(r), std::sin(r));
 }
@@ -234,7 +235,7 @@ glm::vec2 DropAccordion::toFrame(const glm::vec2& world) const
 {
     const glm::vec2 a = axis();
     const glm::vec2 perp(-a.y, a.x);
-    const glm::vec2 d = world - glm::vec2(getWorldPose());
+    const glm::vec2 d = world - glm::vec2(getWorldPosition());
     return glm::vec2(glm::dot(d, a), glm::dot(d, perp));
 }
 
@@ -242,7 +243,7 @@ glm::vec2 DropAccordion::toWorld(const glm::vec2& frame) const
 {
     const glm::vec2 a = axis();
     const glm::vec2 perp(-a.y, a.x);
-    return glm::vec2(getWorldPose()) + a * frame.x + perp * frame.y;
+    return glm::vec2(getWorldPosition()) + a * frame.x + perp * frame.y;
 }
 
 int DropAccordion::slotUnder(const glm::vec2& world, const Drag* moving) const

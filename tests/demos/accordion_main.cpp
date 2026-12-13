@@ -92,33 +92,34 @@ int main()
     // ------------------------------------------------------------
 
     auto* handParent = new Node2d(
-        glm::vec3(0.0f, 2.0f, 0.1f),
+        glm::vec2(0.0f, 2.0f),
+        0.1f,
         glm::vec2(0.25, 2.0f)
     );
     scene.addNode(handParent);
 
-    auto* hand = new DropAccordion(glm::vec3(0.0f, -0.7f, 0.0f), glm::vec2(0.9f, 0.14f), quad, &solid, nullptr, box);
+    auto* hand = new DropAccordion(glm::vec2(0.0f, -0.7f), 0.0f, glm::vec2(0.9f, 0.14f), quad, &solid, nullptr, box);
     hand->setLayer(0.0f);
     handParent->addChild(hand);
     logEvents(hand, "hand");
 
     // a column is just a rotated accordion: -90 degrees puts index 0 at the top
-    auto* column = new DropAccordion(glm::vec3(1.1f, 0.15f, glm::radians(-90.0f)), glm::vec2(0.55f, 0.12f), quad, &solid, nullptr, box);
+    auto* column = new DropAccordion(glm::vec2(1.1f, 0.15f), glm::radians(-90.0f), glm::vec2(0.55f, 0.12f), quad, &solid, nullptr, box);
     column->setLayer(0.0f);
     scene.addNode(column);
     logEvents(column, "column");
 
-    auto* drop = new Drop(glm::vec3(-1.1f, 0.45f, 0.0f), glm::vec2(0.12f, 0.15f), quad, &solid, nullptr, box);
+    auto* drop = new Drop(glm::vec2(-1.1f, 0.45f), 0.0f, glm::vec2(0.12f, 0.15f), quad, &solid, nullptr, box);
     drop->setLayer(0.0f);
     scene.addNode(drop);
     logEvents(drop, "drop");
 
-    auto* sticky = new StickyDrop(glm::vec3(-1.1f, 0.0f, 0.0f), glm::vec2(0.12f, 0.15f), quad, &solid, nullptr, box, 0.4f);
+    auto* sticky = new StickyDrop(glm::vec2(-1.1f, 0.0f), 0.0f, glm::vec2(0.12f, 0.15f), quad, &solid, nullptr, box, 0.4f);
     sticky->setLayer(0.0f);
     scene.addNode(sticky);
     logEvents(sticky, "sticky");
 
-    auto* stickyRow = new StickyDropAccordion(glm::vec3(0.0f, -0.9f, 0.0f), glm::vec2(0.7f, 0.14f), quad, &solid, nullptr, box, 0.4f);
+    auto* stickyRow = new StickyDropAccordion(glm::vec2(0.0f, -0.9f), 0.0f, glm::vec2(0.7f, 0.14f), quad, &solid, nullptr, box, 0.4f);
     stickyRow->setLayer(0.0f);
     scene.addNode(stickyRow);
     logEvents(stickyRow, "sticky row");
@@ -134,7 +135,7 @@ int main()
 
     auto makeCard = [&](const glm::vec2& at) {
         const int id = nextCardId++;
-        Drag* card = new Drag(glm::vec3(at, 0.0f), cardScale, quad, &solid, nullptr, box);
+        Drag* card = new Drag(at, 0.0f, cardScale, quad, &solid, nullptr, box);
         card->setLayer(1.0f);
         scene.addNode(card);
         cardIds[card] = id;
@@ -154,8 +155,8 @@ int main()
     {
         stickyRow->insertDrag(makeCard(glm::vec2(0.0f)));
     }
-    drop->setDrag(makeCard(glm::vec2(drop->getWorldPose())));
-    sticky->setDrag(makeCard(glm::vec2(sticky->getWorldPose())));
+    drop->setDrag(makeCard(glm::vec2(drop->getWorldPosition())));
+    sticky->setDrag(makeCard(glm::vec2(sticky->getWorldPosition())));
     makeCard(glm::vec2(-0.3f, 0.3f));
     makeCard(glm::vec2(0.3f, 0.3f));
 
@@ -173,7 +174,7 @@ int main()
 
         if (keys.getDown(GLFW_KEY_EQUAL))
         {
-            Drag* card = makeCard(glm::vec2(hand->getWorldPose()));
+            Drag* card = makeCard(glm::vec2(hand->getWorldPosition()));
             if (!hand->insertDrag(card))
             {
                 std::cout << "hand refused the new card (locked or full)" << std::endl;
@@ -192,8 +193,7 @@ int main()
         }
         if (keys.getDown(GLFW_KEY_R))
         {
-            const glm::vec3 pose = hand->getPose();
-            hand->setPose(glm::vec3(pose.x, pose.y, pose.z + glm::radians(15.0f)));
+            hand->setRotation(hand->getAngle() + glm::radians(15.0f));
         }
         if (keys.getDown(GLFW_KEY_L))
         {

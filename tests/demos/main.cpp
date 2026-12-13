@@ -16,12 +16,10 @@ int main()
     engine.setScene(&scene);
 
     // load shaders
-    ShaderServer::loadShader("uv", "shaders/default2d.vert", "shaders/uv.frag");
-    ShaderServer::loadShader("bary2d", "shaders/default2d.vert", "shaders/bary.frag");
-    ShaderServer::loadShader("bary3d", "shaders/default3d.vert", "shaders/bary.frag");
+    ShaderServer::loadShader("uv", "shaders/default.vert", "shaders/uv.frag");
+    ShaderServer::loadShader("bary", "shaders/default.vert", "shaders/bary.frag");
     Shader* uvShader = ShaderServer::getShader("uv");
-    Shader* bary2d = ShaderServer::getShader("bary2d");
-    Shader* bary3d = ShaderServer::getShader("bary3d");
+    Shader* bary = ShaderServer::getShader("bary");
 
     // load meshes
     ObjServer::loadMesh("quad", "resources/mesh/octagon.obj");
@@ -40,36 +38,38 @@ int main()
     Material fanMaterial(fan, white);
 
     // create scene
-    Model* backdrop = new Model(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec2(0.7f, 0.45f), quad, &solid, uvShader);
+    Model2d* backdrop = new Model2d(glm::vec2(0.0f, 0.0f), 0.0f, glm::vec2(0.7f, 0.45f), quad, &solid, uvShader);
     backdrop->setColor(glm::vec4(0.22f, 0.24f, 0.32f, 1.0f));
     backdrop->setLayer(-1.0f);
     scene.addNode(backdrop);
 
-    Model* red = new Model(glm::vec3(-0.25f, 0.05f, 0.0f), glm::vec2(0.22f, 0.22f), quad, &solid, bary2d);
+    Model2d* red = new Model2d(glm::vec2(-0.25f, 0.05f), 0.0f, glm::vec2(0.22f, 0.22f), quad, &solid, bary);
     red->setColor(glm::vec4(0.86f, 0.28f, 0.24f, 1.0f));
     red->setLayer(2.0f);
     scene.addNode(red);
 
-    Model* green = new Model(glm::vec3(-0.08f, -0.02f, 0.3f), glm::vec2(0.22f, 0.22f), quad, &solid, nullptr);
+    Model2d* green = new Model2d(glm::vec2(-0.08f, -0.02f), 0.3f, glm::vec2(0.22f, 0.22f), quad, &solid, nullptr);
     green->setColor(glm::vec4(0.28f, 0.72f, 0.42f, 1.0f));
     green->setLayer(0.0f);
     scene.addNode(green);
 
     RigidBody* yellow = new RigidBody(
-        glm::vec3(0.38f, -0.12f, -0.2f),
+        glm::vec2(0.38f, -0.12f),
+        -0.2f,
         glm::vec2(0.18f, 0.28f),
         quad,
         &solid,
         uvShader,
         Collider2D::polygon(ColliderPolygon2DMeshServer::getMesh("quad")),
         1.0f,
-        glm::vec3(-0.1f, 0.0f, 0.0f)
+        glm::vec2(-0.1f, 0.0f),
+        0.0f
     );
     yellow->setColor(glm::vec4(0.92f, 0.78f, 0.28f, 1.0f));
     yellow->setLayer(0.0f);
     scene.addNode(yellow);
 
-    Model* fanModel = new Model(glm::vec3(0.12f, 0.28f, 0.0f), glm::vec2(0.2f, 0.2f), quad, &fanMaterial, nullptr);
+    Model2d* fanModel = new Model2d(glm::vec2(0.12f, 0.28f), 0.0f, glm::vec2(0.2f, 0.2f), quad, &fanMaterial, nullptr);
     fanModel->setColor(glm::vec4(1.0f, 0.0f, 1.0f, 1.0f));
     fanModel->setLayer(1.5f);
     scene.addNode(fanModel);
@@ -80,20 +80,18 @@ int main()
         glm::vec3(0.12f),
         cubeMesh,
         &solid,
-        bary3d
+        bary
     );
     cube->setColor(glm::vec4(0.85f, 0.55f, 0.25f, 1.0f));
     scene.addNode(cube);
 
     // collider mesh tracking points
-    std::vector<Model*> trackingPoints;
+    std::vector<Model2d*> trackingPoints;
 
     // main loop
     while (!engine.shouldClose())
     {
-        glm::vec3 poseFan = fanModel->getPose();
-        poseFan.z += 0.01f;
-        fanModel->setPose(poseFan);
+        fanModel->setRotation(fanModel->getAngle() + 0.01f);
 
         glm::quat rotationCube = cube->getRotation();
         rotationCube = glm::angleAxis(glm::radians(1.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * rotationCube;
@@ -111,8 +109,8 @@ int main()
         int numPoints = yellow->getCollider().getMesh()->getVertices().size();
         int i = 0;
         for (const auto& point : yellow->getCollider().getMesh()->getVertices()) {
-            glm::vec3 pt = yellow->getModelMatrix() * glm::vec4(point, 0.0f, 1.0f);
-            Model* trackingPoint = new Model(pt, glm::vec2(0.01f, 0.01f), quad, &solid, nullptr);
+            const glm::vec2 pt(yellow->getModelMatrix() * glm::vec4(point, 0.0f, 1.0f));
+            Model2d* trackingPoint = new Model2d(pt, 0.0f, glm::vec2(0.01f, 0.01f), quad, &solid, nullptr);
             float alpha = (float)i / (float)numPoints;
             trackingPoint->setColor(glm::vec4(1 - alpha, 0.0f, alpha, 1.0f));
             trackingPoint->setLayer(2.0f);

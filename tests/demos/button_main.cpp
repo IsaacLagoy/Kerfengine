@@ -38,7 +38,8 @@ int main()
     Material solid(white);
 
     Button* quadButton = new Button(
-        glm::vec3(-0.45f, 0.0f, 1.0f),
+        glm::vec2(-0.45f, 0.0f),
+        1.0f,
         glm::vec2(0.25f, 0.25f),
         quad,
         &solid,
@@ -51,7 +52,8 @@ int main()
     scene.addNode(quadButton);
 
     Button* octagonButton = new Button(
-        glm::vec3(0.45f, 0.0f, 1.0f),
+        glm::vec2(0.45f, 0.0f),
+        1.0f,
         glm::vec2(0.25f, 0.25f),
         octagon,
         &solid,
@@ -64,7 +66,8 @@ int main()
     scene.addNode(octagonButton);
 
     Drag* drag = new Drag(
-        glm::vec3(0.0f, 0.45f, -1.0f),
+        glm::vec2(0.0f, 0.45f),
+        -1.0f,
         glm::vec2(0.25f, 0.25f),
         quad,
         &solid,
@@ -77,7 +80,8 @@ int main()
     scene.addNode(drag);
 
     Drag* drag2 = new Drag(
-        glm::vec3(0.0f, -1.0f, -1.0f),
+        glm::vec2(0.0f, -1.0f),
+        -1.0f,
         glm::vec2(0.25f, 0.25f),
         quad,
         &solid,

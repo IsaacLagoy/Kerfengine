@@ -5,7 +5,6 @@
 #include <glm/glm.hpp>
 #include <unordered_map>
 #include <string>
-#include <optional>
 
 
 namespace kerf {
@@ -33,11 +32,7 @@ public:
     AbstractModel(Mesh* mesh, Material* material, Shader* shader);
     ~AbstractModel() = default;
 
-    void draw(
-        const glm::mat4& viewProjection,
-        const glm::mat4& modelMatrix,
-        std::optional<float> layer = std::nullopt
-    );
+    void draw(const glm::mat4& viewProjection, const glm::mat4& modelMatrix);
 
     // uniforms
     void setUniform(const std::string& name, const UniformType& value);

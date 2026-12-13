@@ -1,6 +1,6 @@
 #pragma once
 
-#include <kerf/node/Model.h>
+#include <kerf/node/Model2d.h>
 #include <kerf/text/TextLayout.h>
 
 #include <glad/glad.h>
@@ -9,7 +9,7 @@
 namespace kerf {
     
 
-class Textbox : public Model {
+class Textbox : public Model2d {
 private:
     TextContent content;
 
@@ -28,7 +28,7 @@ private:
     glm::vec2 padding = glm::vec2(0.0f);
     float lineGapScale = 1.0f;
 
-    // the slignment of the textbox itself relative to the pose
+    // the alignment of the textbox itself relative to its position
     TextLayout::Alignment poseAlignment = TextLayout::Alignment::INVALID;
 
     // layout variables
@@ -47,7 +47,8 @@ private:
 public:
     Textbox(
         const TextContent& content,
-        const glm::vec3& pose, 
+        const glm::vec2& position,
+        float angle,
         const glm::vec2& minSize,
         const glm::vec2& maxSize,
         const glm::vec2& padding,

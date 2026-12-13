@@ -10,7 +10,7 @@ namespace kerf {
  *
  * Pure value type: it knows nothing about Drag, locks, or the scene. The owner decides
  * when the drag is lifted or seated, feeds in positions, and applies the result
- * (pose and lock) to the drag itself. This lets a target that holds many drags keep
+ * (position and lock) to the drag itself. This lets a target that holds many drags keep
  * one PullBack per drag, so several can return at once.
  *
  * States:

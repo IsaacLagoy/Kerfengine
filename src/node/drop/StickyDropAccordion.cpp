@@ -6,7 +6,8 @@
 namespace kerf {
 
 StickyDropAccordion::StickyDropAccordion(
-    const glm::vec3& pose,
+    const glm::vec2& position,
+    float angle,
     const glm::vec2& scale,
     Mesh* mesh,
     Material* material,
@@ -15,7 +16,7 @@ StickyDropAccordion::StickyDropAccordion(
     float pullTime,
     float followSpeed
 ) :
-    DropAccordion(pose, scale, mesh, material, shader, collider, followSpeed),
+    DropAccordion(position, angle, scale, mesh, material, shader, collider, followSpeed),
     pullTime(PullBack(pullTime).getDuration())
 {}
 
@@ -54,7 +55,7 @@ void StickyDropAccordion::update(float dt)
         }
 
         // released somewhere that did not claim it: pull it back
-        if (pull.beginReturn(toFrame(glm::vec2(drag->getWorldPose()))))
+        if (pull.beginReturn(toFrame(glm::vec2(drag->getWorldPosition()))))
         {
             drag->setLocked(true);
         }

@@ -2,44 +2,54 @@
 
 #include <glm/glm.hpp>
 
-#include <kerf/node/Node.h>
+#include <kerf/node/Node3d.h>
 
 namespace kerf {
 
-class Node2d : public Node {
-private:
-    // x (right), y (up), r (rads)
-    glm::vec3 pose;
-    glm::vec2 scale;
-
+/**
+ * @brief 2d interface over a Node3d, stores nothing of its own
+ *
+ * the 3d setters stay available, so a 2d node can still be tilted
+ * use offsets for the layers of child nodes, they add to the parent's layer
+ */
+class Node2d : public Node3d {
 public:
-    explicit Node2d(const glm::vec3& pose = glm::vec3(0.0f), const glm::vec2& scale = glm::vec2(1.0f));
+    explicit Node2d(const glm::vec2& position = glm::vec2(0.0f), float angle = 0.0f, const glm::vec2& scale = glm::vec2(1.0f));
     virtual ~Node2d();
+
+    // glm would silently narrow an (x, y, angle) pose to a position
+    explicit Node2d(const glm::vec3& pose) = delete;
 
     Node2d(const Node2d& other) = delete;
     Node2d(Node2d&& other) = delete;
     Node2d& operator=(const Node2d& other) = delete;
     Node2d& operator=(Node2d&& other) = delete;
 
-    static glm::mat4 computeModelMatrix(const glm::vec3& pose, const glm::vec2& scale);
+    // keep the 3d overloads visible next to the 2d ones
+    using Node3d::setPosition;
+    using Node3d::setRotation;
+    using Node3d::setScale;
+    using Node3d::setWorldPosition;
 
-    void setPose(const glm::vec3& pose);
+    // keeps the layer
+    void setPosition(const glm::vec2& position);
+
+    // around z in radians, replaces any tilt
+    void setRotation(float angle);
+
+    // keeps the z scale
     void setScale(const glm::vec2& scale);
 
-    // move to a world position, keeping the rotation
-    // does nothing if the parent is scaled to zero
+    // keeps the layer, does nothing if the parent is scaled to zero
     void setWorldPosition(const glm::vec2& worldPosition);
 
-    glm::vec3 getPose() const;
-    glm::vec2 getScale() const;
+    // another name for z
+    void setLayer(float layer);
+    float getLayer() const;
 
-    // without a parent these match getPose (rotation wrapped to +-pi) and getScale
-    // mirroring by a parent is reported as a negated y scale
-    glm::vec3 getWorldPose() const;
-    glm::vec2 getWorldScale() const;
-
-private:
-    void updateModelMatrix();
+    // around z in radians, wrapped to +-pi
+    float getAngle() const;
+    float getWorldAngle() const;
 };
 
 } // namespace kerf

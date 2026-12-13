@@ -123,9 +123,8 @@ set(KERF_SOURCES
     src/node/drop/PullBack.cpp
     src/node/drop/StickyDrop.cpp
     src/node/drop/StickyDropAccordion.cpp
-    src/node/Model.cpp
+    src/node/Model2d.cpp
     src/node/Model3d.cpp
-    src/node/Node.cpp
     src/node/Node2d.cpp
     src/node/Node3d.cpp
     src/node/RigidBody.cpp

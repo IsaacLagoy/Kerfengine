@@ -4,12 +4,13 @@
 
 namespace kerf {
 
-RigidBody::RigidBody() : Model() {}
+RigidBody::RigidBody() : Model2d() {}
 
-RigidBody::RigidBody(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider, float density, const glm::vec3& velocity) :
-    Model(pose, scale, mesh, material, shader),
+RigidBody::RigidBody(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider, float density, const glm::vec2& velocity, float angularVelocity) :
+    Model2d(position, angle, scale, mesh, material, shader),
     density(density),
     velocity(velocity),
+    angularVelocity(angularVelocity),
     collider(collider)
 {
     initMass();
@@ -32,9 +33,13 @@ void RigidBody::initMass()
 
 void RigidBody::update(float dt)
 {
-    setPose(getPose() + velocity * dt);
+    setPosition(glm::vec2(getPosition()) + velocity * dt);
 
-    Model::update(dt);
+    // turn on top of the current rotation, so a tilted body keeps its tilt
+    const glm::quat turn = glm::angleAxis(angularVelocity * dt, glm::vec3(0.0f, 0.0f, 1.0f));
+    setRotation(glm::normalize(turn * getRotation()));
+
+    Model2d::update(dt);
 }
 
 void RigidBody::insertRigidBody(RigidBody* pos)

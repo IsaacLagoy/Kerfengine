@@ -25,9 +25,8 @@
 #include <kerf/node/drop/PullBack.h>
 #include <kerf/node/drop/StickyDrop.h>
 #include <kerf/node/drop/StickyDropAccordion.h>
-#include <kerf/node/Model.h>
+#include <kerf/node/Model2d.h>
 #include <kerf/node/Model3d.h>
-#include <kerf/node/Node.h>
 #include <kerf/node/Node2d.h>
 #include <kerf/node/Node3d.h>
 #include <kerf/node/RigidBody.h>

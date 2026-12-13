@@ -27,8 +27,7 @@ Engine::Engine(int width, int height) :
     context.setTitle("Kerfengine");
     context.setClearColor(glm::vec4(0.12f, 0.12f, 0.14f, 1.0f));
     ObjServer::loadMeshFromSource("unit", embedded::unit_obj);
-    ShaderServer::loadShaderFromSource("default2d", embedded::default2d_vert, embedded::default2d_frag);
-    ShaderServer::loadShaderFromSource("default3d", embedded::default3d_vert, embedded::default3d_frag);
+    ShaderServer::loadShaderFromSource("default", embedded::default_vert, embedded::default_frag);
     ShaderServer::loadShaderFromSource("text", embedded::text_vert, embedded::text_frag);
     ShaderServer::loadShaderFromSource("present", embedded::present_vert, embedded::present_frag);
     TextureServer::loadTextureFromMemory("white", embedded::white_png, static_cast<int>(embedded::white_png_len));

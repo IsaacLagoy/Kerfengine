@@ -58,13 +58,12 @@ int main()
     {
         for (int col = 0; col < gridCols; ++col)
         {
-            const glm::vec3 pose(
+            const glm::vec2 position(
                 gridOriginX + col * spacingX,
-                gridOriginY - row * spacingY,
-                0.0f
+                gridOriginY - row * spacingY
             );
 
-            Drop* drop = new Drop(pose, cellScale, quad, &solid, nullptr, Collider2D::box(2.0f, 2.0f));
+            Drop* drop = new Drop(position, 0.0f, cellScale, quad, &solid, nullptr, Collider2D::box(2.0f, 2.0f));
             drop->setLayer(0.0f);
             drop->setOnUpCallback([row, col](float) {
                 std::cout << "drop " << row << "," << col << " up" << std::endl;
@@ -91,7 +90,8 @@ int main()
     for (int i = 0; i < 4; ++i)
     {
         Drag* drag = new Drag(
-            glm::vec3(dragStart[i], 0.0f),
+            dragStart[i],
+            0.0f,
             cellScale,
             quad,
             &solid,

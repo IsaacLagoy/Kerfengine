@@ -1,6 +1,6 @@
 #pragma once
 
-#include <kerf/node/Model.h>
+#include <kerf/node/Model2d.h>
 #include <kerf/physics/collision/Collider2D.h>
 #include <functional>
 
@@ -14,7 +14,7 @@ class Shader;
 // Button
 // ------------------------------------------------
 
-class Button : public Model {
+class Button : public Model2d {
     friend class Scene;
 
 private:
@@ -36,7 +36,7 @@ private:
     Button* prevButton = nullptr;
 
 public:
-    Button(const glm::vec3& pose, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
+    Button(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
     ~Button();
 
     virtual void updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff);

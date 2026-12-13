@@ -29,7 +29,7 @@ struct TextContent {
  * @brief one placed glyph after layout. Used for drawing and hit-testing.
  *
  * positions are in layout units (atlas pixels scaled by displayScale).
- * For Textbox those units are world-sized local coords (no Node::scale).
+ * For Textbox those units are world-sized local coords (no Node3d::scale).
  */
  struct LaidOutChar {
     char c = '\0';
