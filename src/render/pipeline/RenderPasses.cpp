@@ -2,6 +2,7 @@
 
 #include <kerf/render/camera/Camera.h>
 #include <kerf/render/interface/AbstractContext.h>
+#include <kerf/render/shared/Viewport.h>
 #include <kerf/resource/ObjServer.h>
 #include <kerf/resource/ShaderServer.h>
 #include <kerf/scene/Scene.h>
@@ -55,7 +56,7 @@ void drawFullscreen()
     }
 }
 
-void bindCameraUniforms(Shader* shader, Scene* scene)
+void bindCameraUniforms(Shader* shader, Scene* scene, const Viewport& viewport)
 {
     Camera* camera = scene ? scene->getCamera() : nullptr;
     if (!camera) 
@@ -67,7 +68,7 @@ void bindCameraUniforms(Shader* shader, Scene* scene)
     const GLint invLoc = glGetUniformLocation(program, "uInvProjection");
     if (invLoc >= 0)
     {
-        const glm::mat4 invProjection = glm::inverse(camera->getProjection());
+        const glm::mat4 invProjection = glm::inverse(camera->getProjection(viewport));
         glUniformMatrix4fv(invLoc, 1, GL_FALSE, glm::value_ptr(invProjection));
     }
 
@@ -87,6 +88,7 @@ void bindCameraUniforms(Shader* shader, Scene* scene)
 
 void RenderSystem::scenePass(
     Scene* scene,
+    Viewport& viewport,
     int framebufferWidth,
     int framebufferHeight,
     Target output
@@ -102,11 +104,11 @@ void RenderSystem::scenePass(
     }
 
     output.ensureSize(framebufferWidth, framebufferHeight);
-    Camera* camera = scene->getCamera();
-    if (camera) {
-        const bool keepHeight = output.size().mode == TargetSize::Mode::FitHeight;
-        camera->resize(output.width(), output.height(), keepHeight);
-    }
+    const bool fitHeight = output.size().mode == TargetSize::Mode::FitHeight;
+    viewport.setSize(
+        glm::ivec2(output.width(), output.height()),
+        fitHeight ? Viewport::KeepDim::Height : Viewport::KeepDim::Width
+    );
 
     output.beginOutput();
 
@@ -115,7 +117,7 @@ void RenderSystem::scenePass(
         glDisable(GL_BLEND);
     }
 
-    scene->draw();
+    scene->draw(viewport);
 
     if (blend) 
     {
@@ -126,6 +128,7 @@ void RenderSystem::scenePass(
 
 void RenderSystem::postPass(
     Scene* scene,
+    const Viewport& viewport,
     int framebufferWidth,
     int framebufferHeight,
     Shader* shader,
@@ -150,14 +153,14 @@ void RenderSystem::postPass(
     output.beginOutput();
     shader->bind();
     Target::bindSamplers(shader, inputs);
-    bindCameraUniforms(shader, scene);
+    bindCameraUniforms(shader, scene, viewport);
     drawFullscreen();
     output.endOutput();
 }
 
 void RenderSystem::present(
     AbstractContext& context,
-    Scene* scene,
+    Viewport& viewport,
     int windowWidth,
     int windowHeight,
     Target color,
@@ -212,17 +215,8 @@ void RenderSystem::present(
     }
     glViewport(vpX, vpY, vpW, vpH);
 
-    // camera maps mouse coordinates (top-left origin) through the presented rect
-    Camera* camera = scene ? scene->getCamera() : nullptr;
-    if (camera)
-    {
-        camera->setScreenRect(
-            static_cast<float>(vpX),
-            static_cast<float>(windowHeight - vpY - vpH),
-            static_cast<float>(vpW),
-            static_cast<float>(vpH)
-        );
-    }
+    // mouse coordinates have a top-left origin
+    viewport.setScreenRect(glm::vec4(vpX, windowHeight - vpY - vpH, vpW, vpH));
 
     Shader* shader = ShaderServer::getShader("present");
     shader->bind();

@@ -42,12 +42,21 @@ card->setLayer(2.0f);                     // another name for setZ
 - **2D nodes can tilt:** the 3D setters work on them too.
 
 ```cpp
-Camera camera(width, height, 0.5f); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
+Camera camera(0.5f); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
 camera.setPosition(glm::vec2(1.0f, 0.0f));
 scene.setCamera(&camera);
 ```
 
 The camera is not a node and is always orthographic. The scene does not own it, so keep it alive while the scene uses it. See `docs/perspective-and-ray-picking.md` for the perspective plans.
+
+The camera knows nothing about the window. The engine keeps the size of the rendered image and where it lands in the window in a `Viewport`, which is passed along whenever that matters:
+
+```cpp
+const glm::vec2 world = engine.getMouse().mouseWorld(camera, engine.getViewport());
+const glm::vec2 pixel = camera.worldToScreen(engine.getViewport(), world);
+```
+
+The engine has one viewport, so when a frame has several scene passes, the mouse uses the size of the last one.
 
 ## Shaders
 

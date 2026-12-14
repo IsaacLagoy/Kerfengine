@@ -12,10 +12,11 @@ TEST_CASE("the view follows zoom and viewport")
     {
         for (const glm::ivec2& size : { glm::ivec2(300, 600), glm::ivec2(500, 500), glm::ivec2(1600, 900) })
         {
-            Camera camera(size.x, size.y, zoom);
+            Camera camera(zoom);
+            const Viewport viewport(size, Viewport::KeepDim::Width);
             const float w = 1.0f / zoom;
             const float h = w / (static_cast<float>(size.x) / static_cast<float>(size.y));
-            CHECK(camera.getProjection() == near(glm::ortho(-w, w, -h, h, -1000.0f, 1000.0f), 1e-5f));
+            CHECK(camera.getProjection(viewport) == near(glm::ortho(-w, w, -h, h, -1000.0f, 1000.0f), 1e-5f));
             CHECK(camera.getView() == glm::mat4(1.0f));
 
             camera.setPosition(glm::vec2(3.0f, -2.0f));
@@ -23,19 +24,16 @@ TEST_CASE("the view follows zoom and viewport")
         }
     }
 
-    Camera camera(500, 500, 1.0f);
+    Camera camera(1.0f);
     camera.setZoom(2.0f);
     camera.setClipRange(-5.0f, 10.0f);
-    camera.resize(1000, 500);
+    const glm::ivec2 size(1000, 500);
     CHECK(camera.getNear() == -5.0f);
     CHECK(camera.getFar() == 10.0f);
-    CHECK(camera.getProjection() == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
+    CHECK(camera.getProjection(Viewport(size, Viewport::KeepDim::Width)) == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
 
-    // the same size with the height kept instead, then back
-    camera.resize(1000, 500, true);
-    CHECK(camera.getProjection() == near(glm::ortho(-1.0f, 1.0f, -0.5f, 0.5f, -5.0f, 10.0f), 1e-5f));
-    camera.resize(1000, 500);
-    CHECK(camera.getProjection() == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
+    // the same size with the height kept instead
+    CHECK(camera.getProjection(Viewport(size, Viewport::KeepDim::Height)) == near(glm::ortho(-1.0f, 1.0f, -0.5f, 0.5f, -5.0f, 10.0f), 1e-5f));
 }
 
 TEST_CASE("a scene works without a camera")
@@ -43,27 +41,28 @@ TEST_CASE("a scene works without a camera")
     Scene scene;
     scene.addNode(new Button(glm::vec2(0.0f), 0.0f, glm::vec2(1.0f), nullptr, nullptr, nullptr, Collider2D::box(1.0f, 1.0f)));
     Mouse mouse(nullptr);
-    scene.update(0.016f, mouse);
-    scene.draw();
+    scene.update(0.016f, mouse, Viewport());
+    scene.draw(Viewport());
 }
 
 TEST_CASE("mouse picking")
 {
-    Camera camera(800, 400, 0.5f);
+    Camera camera(0.5f);
 
     // an 800x400 image centered in an 800x600 window
-    camera.setScreenRect(0.0f, 100.0f, 800.0f, 400.0f);
-    CHECK(camera.screenToWorld(glm::vec2(400.0f, 300.0f)) == near(glm::vec2(0.0f)));
-    CHECK(camera.screenToWorld(glm::vec2(0.0f, 100.0f)) == near(glm::vec2(-2.0f, 1.0f)));
-    CHECK(camera.getWindowCorners().at("bottomRight") == near(glm::vec2(2.0f, -1.0f)));
+    Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
+    viewport.setScreenRect(glm::vec4(0.0f, 100.0f, 800.0f, 400.0f));
+    CHECK(camera.screenToWorld(viewport, glm::vec2(400.0f, 300.0f)) == near(glm::vec2(0.0f)));
+    CHECK(camera.screenToWorld(viewport, glm::vec2(0.0f, 100.0f)) == near(glm::vec2(-2.0f, 1.0f)));
+    CHECK(camera.getWindowCorners(viewport).at("bottomRight") == near(glm::vec2(2.0f, -1.0f)));
 
     camera.setPosition(glm::vec2(1.0f, -0.5f));
-    CHECK(camera.screenToWorld(glm::vec2(400.0f, 300.0f)) == near(glm::vec2(1.0f, -0.5f)));
+    CHECK(camera.screenToWorld(viewport, glm::vec2(400.0f, 300.0f)) == near(glm::vec2(1.0f, -0.5f)));
 
     // round trips with a moved camera
     for (const glm::vec2& screen : { glm::vec2(0.0f, 100.0f), glm::vec2(123.0f, 456.0f), glm::vec2(800.0f, 500.0f) })
     {
-        CHECK(camera.worldToScreen(camera.screenToWorld(screen)) == near(screen, 1e-2f));
+        CHECK(camera.worldToScreen(viewport, camera.screenToWorld(viewport, screen)) == near(screen, 1e-2f));
     }
 
     // buttons and drags are hit the same on every layer, also through a parent
@@ -78,7 +77,7 @@ TEST_CASE("mouse picking")
         scene.addNode(parent);
 
         const glm::vec2 center(drag->getWorldPosition());
-        const glm::vec2 mouse = camera.screenToWorld(camera.worldToScreen(center + glm::vec2(0.1f, 0.0f)));
+        const glm::vec2 mouse = camera.screenToWorld(viewport, camera.worldToScreen(viewport, center + glm::vec2(0.1f, 0.0f)));
         drag->updateButton(0.016f, center + glm::vec2(2.0f), false, false, false);
         CHECK(!drag->getIsHovered());
 

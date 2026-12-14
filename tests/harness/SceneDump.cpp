@@ -58,7 +58,7 @@ std::string label(const Node3d& node)
     return typeName(node) + (node.getName().empty() ? "" : " \"" + node.getName() + "\"");
 }
 
-void describe(std::ostream& out, const Node3d& node, const Camera* camera)
+void describe(std::ostream& out, const Node3d& node, const Camera* camera, const Viewport* viewport)
 {
     const glm::vec3 position = node.getWorldPosition();
     const glm::vec3 scale = node.getWorldScale();
@@ -79,9 +79,9 @@ void describe(std::ostream& out, const Node3d& node, const Camera* camera)
     {
         out << "  turn " << number(angles.z) << "deg";
     }
-    if (camera)
+    if (camera && viewport)
     {
-        const glm::vec2 screen = camera->worldToScreen(glm::vec2(position));
+        const glm::vec2 screen = camera->worldToScreen(*viewport, glm::vec2(position));
         out << "  px (" << std::lround(screen.x) << ", " << std::lround(screen.y) << ")";
     }
 
@@ -132,13 +132,13 @@ void describe(std::ostream& out, const Node3d& node, const Camera* camera)
     out << "\n";
 }
 
-void dumpTree(std::ostream& out, const Node3d& node, const Camera* camera, int depth)
+void dumpTree(std::ostream& out, const Node3d& node, const Camera* camera, const Viewport* viewport, int depth)
 {
     out << std::string(static_cast<std::size_t>(depth) * 2, ' ');
-    describe(out, node, camera);
+    describe(out, node, camera, viewport);
     for (std::size_t i = 0; i < node.getChildCount(); ++i)
     {
-        dumpTree(out, *node.getChild(i), camera, depth + 1);
+        dumpTree(out, *node.getChild(i), camera, viewport, depth + 1);
     }
 }
 
@@ -154,7 +154,7 @@ int countNodes(const Node3d& node)
 
 } // namespace
 
-std::string dumpScene(const Scene& scene)
+std::string dumpScene(const Scene& scene, const Viewport& viewport)
 {
     const Node3d& root = *scene.getRoot();
     std::ostringstream out;
@@ -167,7 +167,7 @@ std::string dumpScene(const Scene& scene)
 
     for (std::size_t i = 0; i < root.getChildCount(); ++i)
     {
-        dumpTree(out, *root.getChild(i), scene.getCamera(), 1);
+        dumpTree(out, *root.getChild(i), scene.getCamera(), &viewport, 1);
     }
     return out.str();
 }
@@ -175,7 +175,7 @@ std::string dumpScene(const Scene& scene)
 std::string dumpNode(const Node3d& node)
 {
     std::ostringstream out;
-    dumpTree(out, node, nullptr, 0);
+    dumpTree(out, node, nullptr, nullptr, 0);
     return out.str();
 }
 

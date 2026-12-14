@@ -146,6 +146,7 @@ set(KERF_SOURCES
     src/render/camera/Camera.cpp
     src/render/material/AbstractModel.cpp
     src/render/material/Material.cpp
+    src/render/shared/Viewport.cpp
     src/render/shared/Window.cpp
     src/resource/Font.cpp
     src/resource/FontServer.cpp

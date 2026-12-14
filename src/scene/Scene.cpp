@@ -4,6 +4,7 @@
 #include <kerf/node/Button.h>
 #include <kerf/node/Drag.h>
 #include <kerf/render/camera/Camera.h>
+#include <kerf/render/shared/Viewport.h>
 #include <kerf/input/Mouse.h>
 #include <glm/glm.hpp>
 
@@ -122,14 +123,14 @@ Button* Scene::getButtonTail() const
 // rendering
 // ------------------------------------------------
 
-void Scene::draw() const
+void Scene::draw(const Viewport& viewport) const
 {
     // Camera once per frame; each model/text bind()s its own shader and
     // writes uViewProjection after that bind.
     glm::mat4 viewProjection(1.0f);
     if (camera) 
     {
-        viewProjection = camera->getProjection() * camera->getView();
+        viewProjection = camera->getProjection(viewport) * camera->getView();
     }
 
     // draw node tree
@@ -140,7 +141,7 @@ void Scene::draw() const
 // updating
 // ------------------------------------------------
 
-void Scene::update(float dt, Mouse& mouse)
+void Scene::update(float dt, Mouse& mouse, const Viewport& viewport)
 {
     // update node tree
     root->update(dt);
@@ -152,7 +153,7 @@ void Scene::update(float dt, Mouse& mouse)
     }
 
     // update buttons
-    const glm::vec2 mousePosition = mouse.mouseWorld(*camera);
+    const glm::vec2 mousePosition = mouse.mouseWorld(*camera, viewport);
     const bool mouseDown = mouse.getLeftDown();
     const bool mousePressed = mouse.getLeftPressed();
 

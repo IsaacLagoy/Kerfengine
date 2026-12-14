@@ -1,53 +1,28 @@
 #include <kerf/render/camera/Camera.h>
+#include <kerf/render/shared/Viewport.h>
+#include <kerf/shared/Const.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <algorithm>
+#include <stdexcept>
 
 namespace kerf {
     
-Camera::Camera(int viewportWidth, int viewportHeight, float zoom) : 
+Camera::Camera(float zoom) : 
       zoom(zoom)
 {
-    resize(viewportWidth, viewportHeight);
-    setScreenRect(0.0f, 0.0f, static_cast<float>(viewportWidth), static_cast<float>(viewportHeight));
-    updateProjection();
     updateView();
 }
 
 Camera::~Camera() {}
 
-void Camera::resize(int viewportWidth, int viewportHeight, bool keepHeight)
-{
-    // only resize if the viewport or the fixed side has changed
-    if (this->viewportWidth == viewportWidth && this->viewportHeight == viewportHeight && this->keepHeight == keepHeight) return;
-
-    this->viewportWidth = static_cast<float>(viewportWidth);
-    this->viewportHeight = static_cast<float>(viewportHeight);
-    this->keepHeight = keepHeight;
-    setAspect(this->viewportWidth / this->viewportHeight);
-}
-
-void Camera::setScreenRect(float x, float y, float width, float height)
-{
-    screenRect = glm::vec4(x, y, std::max(width, 1.0f), std::max(height, 1.0f));
-}
-
-void Camera::setAspect(float aspect)
-{
-    this->aspect = aspect;
-    updateProjection();
-}
-
 void Camera::setZoom(float zoom)
 {
     this->zoom = zoom;
-    updateProjection();
 }
 
 void Camera::setClipRange(float near, float far)
 {
     this->near = near;
     this->far = far;
-    updateProjection();
 }
 
 void Camera::setPosition(const glm::vec2& position)
@@ -56,9 +31,19 @@ void Camera::setPosition(const glm::vec2& position)
     updateView();
 }
 
-glm::mat4 Camera::getProjection() const
+glm::mat4 Camera::getProjection(const Viewport& viewport) const
 {
-    return proj;
+    // zoom sets the kept side, the aspect the other one
+    float halfW = 1.0f / zoom;
+    float halfH = 1.0f / zoom;
+    switch (viewport.getKeepDim())
+    {
+        case Viewport::KeepDim::Width: halfH = halfW / viewport.getAspect(); break;
+        case Viewport::KeepDim::Height: halfW = halfH * viewport.getAspect(); break;
+        case Viewport::KeepDim::Invalid:
+            throw std::runtime_error(ANSI_RED + "[Camera] the viewport has no KeepDim, set it with setSize" + ANSI_RESET);
+    }
+    return glm::ortho(-halfW, halfW, -halfH, halfH, near, far);
 }
 
 glm::mat4 Camera::getView() const
@@ -81,48 +66,30 @@ float Camera::getFar() const
     return far;
 }
 
-glm::vec2 Camera::screenToWorld(const glm::vec2& screen) const
+glm::vec2 Camera::screenToWorld(const Viewport& viewport, const glm::vec2& screen) const
 {
-    // GLFW / window pixels: origin top-left, Y down
-    const glm::vec2 ndc(
-        ((screen.x - screenRect.x) / screenRect.z) * 2.0f - 1.0f,
-        1.0f - ((screen.y - screenRect.y) / screenRect.w) * 2.0f
-    );
-
-    const glm::vec4 world = glm::inverse(proj * view) * glm::vec4(ndc, 0.0f, 1.0f);
-    return glm::vec2(world);
+    return ndcToWorld(viewport, viewport.screenToNdc(screen));
 }
 
-std::map<std::string, glm::vec2> Camera::getWindowCorners() const
+glm::vec2 Camera::worldToScreen(const Viewport& viewport, const glm::vec2& world) const
 {
-    const float left = screenRect.x;
-    const float top = screenRect.y;
-    const float right = screenRect.x + screenRect.z;
-    const float bottom = screenRect.y + screenRect.w;
+    const glm::vec4 clip = getProjection(viewport) * view * glm::vec4(world, 0.0f, 1.0f);
+    return viewport.ndcToScreen(glm::vec2(clip) / clip.w);
+}
+
+std::map<std::string, glm::vec2> Camera::getWindowCorners(const Viewport& viewport) const
+{
     return {
-        { "topLeft", screenToWorld(glm::vec2(left, top)) },
-        { "topRight", screenToWorld(glm::vec2(right, top)) },
-        { "bottomLeft", screenToWorld(glm::vec2(left, bottom)) },
-        { "bottomRight", screenToWorld(glm::vec2(right, bottom)) },
+        { "topLeft", ndcToWorld(viewport, glm::vec2(-1.0f, 1.0f)) },
+        { "topRight", ndcToWorld(viewport, glm::vec2(1.0f, 1.0f)) },
+        { "bottomLeft", ndcToWorld(viewport, glm::vec2(-1.0f, -1.0f)) },
+        { "bottomRight", ndcToWorld(viewport, glm::vec2(1.0f, -1.0f)) },
     };
 }
 
-glm::vec2 Camera::worldToScreen(const glm::vec2& world) const
+glm::vec2 Camera::ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const
 {
-    const glm::vec4 clip = (proj * view) * glm::vec4(world, 0.0f, 1.0f);
-    const glm::vec2 ndc = glm::vec2(clip) / clip.w;
-
-    return glm::vec2(
-        screenRect.x + (ndc.x + 1.0f) * 0.5f * screenRect.z,
-        screenRect.y + (1.0f - ndc.y) * 0.5f * screenRect.w
-    );
-}
-
-void Camera::updateProjection()
-{
-    const float halfW = keepHeight ? aspect / zoom : 1.0f / zoom;
-    const float halfH = halfW / aspect;
-    proj = glm::ortho(-halfW, halfW, -halfH, halfH, near, far);
+    return glm::vec2(glm::inverse(getProjection(viewport) * view) * glm::vec4(ndc, 0.0f, 1.0f));
 }
 
 void Camera::updateView()

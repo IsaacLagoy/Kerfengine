@@ -13,6 +13,7 @@ namespace kerf {
  */
 class Viewport {
 public:
+    // the side the camera's zoom sets, the other follows the aspect
     enum class KeepDim {
         Invalid,
         Width,
@@ -23,21 +24,22 @@ private:
     // pixels of the target rendered to
     glm::ivec2 size = glm::ivec2(1);
 
-    // the camera's zoom sets the visible width, or the visible height when set
-    KeepDim keepDim = KeepDim::Width;
+    KeepDim keepDim = KeepDim::Invalid;
 
     // where the image lands in the window, in framebuffer pixels (x, y, width, height), top-left origin
     glm::vec4 screenRect = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
 
 public:
+    // cameras reject it until setSize picks the side to keep
     Viewport() = default;
 
     /**
      * @brief Construct a viewport whose image covers the whole window
      *
-     * @param size
+     * @param size at least one pixel on each side
+     * @param keepDim
      */
-    explicit Viewport(const glm::ivec2& size);
+    Viewport(const glm::ivec2& size, KeepDim keepDim);
 
     // ------------------------------------------------
     // Functions
@@ -68,7 +70,7 @@ public:
     // width / height of the rendered image
     float getAspect() const;
 
-    bool getKeepHeight() const;
+    KeepDim getKeepDim() const;
     const glm::vec4& getScreenRect() const;
 
     // ------------------------------------------------
@@ -79,9 +81,9 @@ public:
      * @brief set by the scene pass from its output target
      *
      * @param size at least one pixel on each side
-     * @param keepHeight true for TargetSize::Mode::FitHeight
+     * @param keepDim Height for TargetSize::Mode::FitHeight, otherwise Width
      */
-    void setSize(const glm::ivec2& size, bool keepHeight = false);
+    void setSize(const glm::ivec2& size, KeepDim keepDim);
 
     /**
      * @brief set by present once the image is fit to the window

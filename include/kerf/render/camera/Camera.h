@@ -8,52 +8,49 @@
 
 namespace kerf {
 
+// forward declaration
+class Viewport;
+
+/**
+ * @brief Where a scene is seen from and how much of it
+ *
+ * knows nothing about the window or the image it is drawn to
+ * functions that need those take the viewport of the view they are for
+ */
 class Camera {
 private:
-    float aspect;
+    // the view is 2 / zoom along the side the viewport keeps
     float zoom;
     float near = -1000.0f;
     float far = 1000.0f;
     glm::vec2 position = glm::vec2(0.0f);
 
-    float viewportWidth = 1.0f;
-    float viewportHeight = 1.0f;
-
-    // the view is 2 / zoom wide, or 2 / zoom tall when set
-    bool keepHeight = false;
-
-    // where the rendered image lands in the window, in framebuffer pixels (x, y, width, height), top-left origin
-    glm::vec4 screenRect = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
-
-    glm::mat4 proj = glm::mat4(1.0f);
     glm::mat4 view = glm::mat4(1.0f);
 
 public:
-    Camera(int viewportWidth, int viewportHeight, float zoom);
+    explicit Camera(float zoom);
     ~Camera();
 
-    void resize(int viewportWidth, int viewportHeight, bool keepHeight = false);
-    void setScreenRect(float x, float y, float width, float height);
-
-    void setAspect(float aspect);
     void setZoom(float zoom);
     void setClipRange(float near, float far);
     void setPosition(const glm::vec2& position);
 
-    glm::mat4 getProjection() const;
+    // throws if the viewport was never told which side to keep
+    glm::mat4 getProjection(const Viewport& viewport) const;
     glm::mat4 getView() const;
     glm::vec2 getPosition() const;
     float getNear() const;
     float getFar() const;
 
-    glm::vec2 screenToWorld(const glm::vec2& screen) const;
-    glm::vec2 worldToScreen(const glm::vec2& world) const;
+    // screen positions are framebuffer pixels, top-left origin
+    glm::vec2 screenToWorld(const Viewport& viewport, const glm::vec2& screen) const;
+    glm::vec2 worldToScreen(const Viewport& viewport, const glm::vec2& world) const;
 
     // Corners of the presented image in world space, keyed "topLeft", "topRight", "bottomLeft", "bottomRight".
-    std::map<std::string, glm::vec2> getWindowCorners() const;
+    std::map<std::string, glm::vec2> getWindowCorners(const Viewport& viewport) const;
 
 private:
-    void updateProjection();
+    glm::vec2 ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const;
     void updateView();
 };
 

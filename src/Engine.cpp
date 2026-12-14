@@ -65,6 +65,11 @@ Engine::Engine(int width, int height, const Params& params) :
         });
     }
 
+    // until the first passes, assume the image covers the window
+    glm::ivec2 windowSize(0);
+    framebufferSize(windowSize.x, windowSize.y);
+    viewport = Viewport(windowSize, Viewport::KeepDim::Width);
+
     window.setTitle("Kerfengine");
     ObjServer::loadMeshFromSource("unit", embedded::unit_obj);
     ShaderServer::loadShaderFromSource("default", embedded::default_vert, embedded::default_frag);
@@ -124,6 +129,11 @@ Keyboard& Engine::getKeyboard()
     return keyboard;
 }
 
+const Viewport& Engine::getViewport() const
+{
+    return viewport;
+}
+
 float Engine::getDeltaTime() const
 {
     return deltaTime;
@@ -144,7 +154,7 @@ void Engine::scenePass(Target output)
     int width = 0;
     int height = 0;
     framebufferSize(width, height);
-    runPass(*context, isHeadless(), "scenePass", [&] { renderer->scenePass(scene, width, height, output); });
+    runPass(*context, isHeadless(), "scenePass", [&] { renderer->scenePass(scene, viewport, width, height, output); });
 }
 
 void Engine::postPass(
@@ -159,6 +169,7 @@ void Engine::postPass(
     runPass(*context, isHeadless(), "postPass", [&] {
         renderer->postPass(
             scene,
+            viewport,
             width,
             height,
             shader,
@@ -174,7 +185,7 @@ void Engine::present(Target color, PresentFit fit, Filter filter)
     int height = 0;
     framebufferSize(width, height);
     runPass(*context, isHeadless(), "present", [&] {
-        renderer->present(*context, scene, width, height, color, fit, filter, screen);
+        renderer->present(*context, viewport, width, height, color, fit, filter, screen);
     });
 }
 
@@ -221,7 +232,7 @@ void Engine::update(float dt)
     mouse.update();
     keyboard.update();
     SoundServer::update(deltaTime);
-    if (scene) scene->update(deltaTime, mouse);
+    if (scene) scene->update(deltaTime, mouse, viewport);
 }
 
 bool Engine::shouldClose() const

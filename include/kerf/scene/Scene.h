@@ -9,6 +9,7 @@ class Button;
 class Mouse;
 class Drag;
 class InputScope;
+class Viewport;
 
 // ------------------------------------------------
 // Scene
@@ -77,13 +78,15 @@ public:
     // rendering
     // ------------------------------------------------
 
-    void draw() const;
+    // seen through the active camera
+    void draw(const Viewport& viewport) const;
 
     // ------------------------------------------------
     // updating
     // ------------------------------------------------
     
-    void update(float dt, Mouse& mouse);
+    // the viewport places the mouse in the world
+    void update(float dt, Mouse& mouse, const Viewport& viewport);
 
 private:
     Button* getButtonHead() const;

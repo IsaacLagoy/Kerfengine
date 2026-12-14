@@ -45,7 +45,8 @@ public:
 
 TEST_CASE("node tree")
 {
-    Camera camera(800, 600, 1.0f);
+    Camera camera(1.0f);
+    const Viewport viewport(glm::ivec2(800, 600), Viewport::KeepDim::Width);
     Mouse mouse(nullptr);
 
     SUBCASE("children outlive reparenting cycles")
@@ -99,7 +100,7 @@ TEST_CASE("node tree")
         CHECK(scene.getButtonCount() == 2);
 
         glm::vec3 positionBefore = mover->getPosition();
-        scene.update(0.016f, mouse);
+        scene.update(0.016f, mouse, viewport);
         CHECK(mover->getPosition().x > positionBefore.x);
 
         scene.removeNode(wrapper);
@@ -113,7 +114,7 @@ TEST_CASE("node tree")
         CHECK(scene.getButtonCount() == 0);
 
         glm::vec3 frozen = mover->getPosition();
-        scene.update(0.016f, mouse);
+        scene.update(0.016f, mouse, viewport);
         CHECK(mover->getPosition() == frozen);
 
         delete wrapper;
@@ -141,7 +142,7 @@ TEST_CASE("node tree")
         CHECK(scene.getButtonCount() == 1);
 
         glm::vec3 positionBefore = mover->getPosition();
-        scene.update(0.016f, mouse);
+        scene.update(0.016f, mouse, viewport);
         CHECK(mover->getPosition().x > positionBefore.x);
 
         nested->removeFromParent();
@@ -209,9 +210,9 @@ TEST_CASE("node tree")
         CHECK(sceneB.getButtonCount() == 1);
 
         glm::vec3 positionBefore = mover->getPosition();
-        sceneA.update(0.016f, mouse);
+        sceneA.update(0.016f, mouse, viewport);
         CHECK(mover->getPosition() == positionBefore);
-        sceneB.update(0.016f, mouse);
+        sceneB.update(0.016f, mouse, viewport);
         CHECK(mover->getPosition().x > positionBefore.x);
     }
 
@@ -241,8 +242,8 @@ TEST_CASE("node tree")
         CHECK(parent->getChild(0) == siblingKeep);
         CHECK(scene.getButtonCount() == 0);
 
-        scene.update(0.016f, mouse);
-        scene.draw();
+        scene.update(0.016f, mouse, viewport);
+        scene.draw(viewport);
     }
 }
 

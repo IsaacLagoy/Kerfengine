@@ -43,6 +43,7 @@
 #include <kerf/render/pipeline/Format.h>
 #include <kerf/render/pipeline/PixelData.h>
 #include <kerf/render/pipeline/Target.h>
+#include <kerf/render/shared/Viewport.h>
 
 // resources
 #include <kerf/resource/Font.h>

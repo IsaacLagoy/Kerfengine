@@ -9,11 +9,14 @@ namespace kerf {
 class Scene;
 class Shader;
 class AbstractContext;
+class Viewport;
 
 class RenderSystem {
 public:
+    // sets the viewport's size from the output
     void scenePass(
         Scene* scene,
+        Viewport& viewport,
         int framebufferWidth,
         int framebufferHeight,
         Target output
@@ -21,6 +24,7 @@ public:
 
     void postPass(
         Scene* scene,
+        const Viewport& viewport,
         int framebufferWidth,
         int framebufferHeight,
         Shader* shader,
@@ -28,9 +32,10 @@ public:
         Target output
     );
 
+    // sets where the viewport lands in the window
     void present(
         AbstractContext& context,
-        Scene* scene,
+        Viewport& viewport,
         int windowWidth,
         int windowHeight,
         Target color,

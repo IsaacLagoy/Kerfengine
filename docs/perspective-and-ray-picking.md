@@ -7,12 +7,12 @@ Design notes for later. Today `Camera` is orthographic, and `Camera::screenToWor
 Make the projection a value the camera holds, so it can be chosen in the constructor and switched at runtime:
 
 ```cpp
-Camera a(width, height, Projection::orthographic(0.5f));
-Camera b(width, height, Projection::perspective(glm::radians(60.0f)));
+Camera a(Projection::orthographic(0.5f));
+Camera b(Projection::perspective(glm::radians(60.0f)));
 a.setProjection(Projection::perspective(glm::radians(60.0f)));
 ```
 
-- `Projection` builds either matrix from an aspect, and is the only code that knows the difference.
+- `Projection` builds either matrix from a `Viewport`, and is the only code that knows the difference.
 - `Camera` stays one class outside the node tree, so code using `Camera*` does not change. It needs a z position and a rotation, which it does not have today.
 - Use a horizontal field of view. The orthographic camera keeps its width fixed when the window changes shape, and this makes perspective do the same.
 - A camera at `z = 1 / tan(fov / 2)` frames the z = 0 plane like an orthographic camera with zoom 1. Start perspective cameras there, at z = 0 they would see nothing on layer 0.
@@ -50,7 +50,7 @@ struct Ray {
 };
 ```
 
-1. `Camera::screenToRay(screen)` next to `screenToWorld`: unproject the pixel at two depths with the inverse of `projection * view`, and go from the near point to the far one. This works for both projections.
+1. `Camera::screenToRay(viewport, screen)` next to `screenToWorld`: unproject the pixel at two depths with the inverse of `projection * view`, and go from the near point to the far one. This works for both projections.
 2. `updateButton` takes the `Ray` instead of a `vec2`. Overrides that only forward it just change the type.
 3. A `Node2d` helper intersects the ray with the node's plane: the point is the world position, the normal is the world z axis. It returns nothing if the ray is parallel to the plane or the hit is behind the origin.
 4. `Button` passes the hit through `pointToLocalSpace(vec3)` and tests the collider with x and y.

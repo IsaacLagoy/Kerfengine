@@ -120,7 +120,7 @@ void Mouse::applyCursor(CursorMode mode) {
     appliedCursorMode = mode;
 }
 
-glm::vec2 Mouse::mouseWorld(Camera& camera) {
+glm::vec2 Mouse::mouseWorld(const Camera& camera, const Viewport& viewport) {
     const double mx = static_cast<double>(position.x);
     const double my = static_cast<double>(position.y);
 
@@ -136,7 +136,7 @@ glm::vec2 Mouse::mouseWorld(Camera& camera) {
         static_cast<float>(mx * static_cast<double>(framebufferSize.x) / static_cast<double>(windowSize.x)),
         static_cast<float>(my * static_cast<double>(framebufferSize.y) / static_cast<double>(windowSize.y))
     );
-    return camera.screenToWorld(screen);
+    return camera.screenToWorld(viewport, screen);
 }
 
 void Mouse::update() {

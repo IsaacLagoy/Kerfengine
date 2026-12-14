@@ -189,7 +189,7 @@ TEST_CASE("fit targets keep one side and show more of the other")
             const glm::vec2 view = fitWidth ? glm::vec2(1.0f, 1.0f / aspect) : glm::vec2(aspect, 1.0f);
             CHECK(target.width() == static_cast<int>(100.0f * view.x));
             CHECK(target.height() == static_cast<int>(100.0f * view.y));
-            CHECK(app.camera.getWindowCorners().at("topRight") == near(view, 1e-4f));
+            CHECK(app.camera.getWindowCorners(app.engine.getViewport()).at("topRight") == near(view, 1e-4f));
 
             // the square is not distorted, there are no bars and the mouse lines up
             const PixelData image = target.readPlane("uColor");

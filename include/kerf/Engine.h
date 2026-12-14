@@ -5,6 +5,7 @@
 #include <kerf/input/Mouse.h>
 #include <kerf/input/Keyboard.h>
 #include <kerf/render/pipeline/Target.h>
+#include <kerf/render/shared/Viewport.h>
 #include <kerf/render/shared/Window.h>
 #include <initializer_list>
 #include <memory>
@@ -34,6 +35,10 @@ private:
     Keyboard keyboard;
     std::unique_ptr<RenderSystem> renderer;
     Scene* scene = nullptr;
+
+    // what the last scenePass drew and where present put it
+    Viewport viewport;
+
     double previousTime = 0.0;
     float deltaTime = 0.0f;
     bool hasPreviousTime = false;
@@ -65,6 +70,11 @@ public:
 
     Mouse& getMouse();
     Keyboard& getKeyboard();
+
+    // converts between the window and the world together with a camera
+    // when a frame has several scene passes it is for the last one
+    const Viewport& getViewport() const;
+
     float getDeltaTime() const;
 
     // averaged over half a second, 0 until then

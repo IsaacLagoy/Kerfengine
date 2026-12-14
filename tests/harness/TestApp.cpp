@@ -74,11 +74,11 @@ TestMouse::TestMouse(TestApp& app) : app(app)
 
 void TestMouse::moveTo(const glm::vec2& world, int frames)
 {
-    const glm::vec2 start = state.position == AWAY ? world : app.camera.screenToWorld(state.position);
+    const glm::vec2 start = state.position == AWAY ? world : app.camera.screenToWorld(app.engine.getViewport(), state.position);
     for (int i = 1; i <= frames; ++i)
     {
         const glm::vec2 next = glm::mix(start, world, static_cast<float>(i) / static_cast<float>(frames));
-        state.position = app.camera.worldToScreen(next);
+        state.position = app.camera.worldToScreen(app.engine.getViewport(), next);
         app.engine.getMouse().simulate(state);
         app.step();
     }
@@ -163,7 +163,7 @@ TestApp::TestApp(const Params& params) :
     dt(params.dt),
     exceptions(std::uncaught_exceptions()),
     engine(sharedEngine()),
-    camera(params.size.x, params.size.y, params.zoom),
+    camera(params.zoom),
     color(TargetSize::fromScale(1.0f), Filter::Linear, { TargetPlane("uColor", Format::RGBA8, params.background, true) }),
     mouse(*this),
     keyboard(*this)
@@ -177,9 +177,11 @@ TestApp::TestApp(const Params& params) :
     engine.update(0.0f);
     engine.update(0.0f);
 
-    camera.setScreenRect(0.0f, 0.0f, static_cast<float>(params.size.x), static_cast<float>(params.size.y));
     scene.setCamera(&camera);
     engine.setScene(&scene);
+
+    // the passes replace the viewport of the previous test
+    draw();
 }
 
 TestApp::~TestApp()
@@ -270,7 +272,7 @@ glm::vec4 TestApp::pixel(const glm::vec2& world)
 {
     draw();
     const PixelData screen = engine.readScreen();
-    const glm::ivec2 position(glm::floor(camera.worldToScreen(world)));
+    const glm::ivec2 position(glm::floor(camera.worldToScreen(engine.getViewport(), world)));
     if (position.x < 0 || position.y < 0 || position.x >= screen.width || position.y >= screen.height)
     {
         throw std::out_of_range("pixel position is outside of the window");
@@ -362,7 +364,7 @@ void TestApp::checkGolden(const std::string& name, const CaptureOptions& options
 
 std::string TestApp::dump() const
 {
-    return dumpScene(scene);
+    return dumpScene(scene, engine.getViewport());
 }
 
 // Runs in the destructor, so it must not throw or draw. Materials of the test may already be gone.
