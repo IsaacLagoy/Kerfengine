@@ -16,6 +16,10 @@ class Context {
 private:
     GLFWwindow* window;
 
+    // headless contexts keep their own size, the hidden window is never presented to
+    bool headless = false;
+    glm::ivec2 headlessSize = glm::ivec2(0);
+
     std::function<void(int, int)> resizeCallbackFunction;
 
 public:
@@ -25,8 +29,9 @@ public:
      * @param width 
      * @param height 
      * @param resizable 
+     * @param headless keeps the window hidden, for tests and captures
      */
-    Context(int width, int height, bool resizable=true);
+    Context(int width, int height, bool resizable=true, bool headless=false);
 
     /**
      * @brief Destroy the Context object
@@ -56,7 +61,17 @@ public:
      * @param width 
      * @param height 
      */
-    void resize(int width, int height) const;
+    void resize(int width, int height);
+
+    /**
+     * @brief Get the size rendered to in pixels
+     * 
+     * @param width 
+     * @param height 
+     */
+    void getFramebufferSize(int& width, int& height) const;
+
+    bool isHeadless() const;
 
     /**
      * @brief Get the Window object

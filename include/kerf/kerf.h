@@ -42,6 +42,7 @@
 // don't add context
 #include <kerf/render/material/Material.h>
 #include <kerf/render/pipeline/Format.h>
+#include <kerf/render/pipeline/PixelData.h>
 #include <kerf/render/pipeline/Target.h>
 
 // resources

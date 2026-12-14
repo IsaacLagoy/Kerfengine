@@ -161,7 +161,8 @@ void RenderSystem::present(
     int windowHeight,
     Target color,
     PresentFit fit,
-    Filter filter
+    Filter filter,
+    const Target& screen
 ) {
     if (!color)
     {
@@ -170,8 +171,16 @@ void RenderSystem::present(
 
     color.ensureSize(windowWidth, windowHeight);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, windowWidth, windowHeight);
+    if (screen)
+    {
+        screen.ensureSize(windowWidth, windowHeight);
+        screen.beginOutput();
+    }
+    else
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, windowWidth, windowHeight);
+    }
 
     GLfloat previousClear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
     glGetFloatv(GL_COLOR_CLEAR_VALUE, previousClear);
@@ -220,6 +229,12 @@ void RenderSystem::present(
     color.beginPresent(shader, filter);
     drawFullscreen();
     color.endPresent();
+
+    if (screen)
+    {
+        screen.endOutput();
+        return;
+    }
     context.swapBuffers();
 }
 

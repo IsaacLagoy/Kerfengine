@@ -18,6 +18,13 @@ class Shader;
 class RenderSystem;
 
 class Engine {
+public:
+    struct Params {
+        // no visible window, sound device or real input, for tests and captures
+        // also throws on OpenGL errors after each pass
+        bool headless = false;
+    };
+
 private:
     Context context;
     Mouse mouse;
@@ -27,10 +34,15 @@ private:
     double previousTime = 0.0;
     float deltaTime = 0.0f;
     bool hasPreviousTime = false;
+
+    // what a window would show, only set when headless
+    Target screen;
+
     static CursorMode cursorMode;
 
 public:
     Engine(int width, int height);
+    Engine(int width, int height, const Params& params);
     ~Engine();
 
     Engine(const Engine&) = delete;
@@ -41,17 +53,24 @@ public:
     void setScene(Scene* scene);
     void setClearColor(const glm::vec4& color);
     void setTitle(const std::string& title);
-    
+    void resize(int width, int height);
+
 
     Mouse& getMouse();
     Keyboard& getKeyboard();
     float getDeltaTime() const;
+    bool isHeadless() const;
 
     void scenePass(Target output);
     void postPass( Shader* shader, std::initializer_list<Target> inputs, Target output);
     void present( Target color, PresentFit fit = PresentFit::Stretch, Filter filter = Filter::Linear);
 
+    // what was last presented, headless only
+    PixelData readScreen() const;
+
+    // the first uses the time since the last update, the second a fixed step in seconds
     void update();
+    void update(float dt);
     bool shouldClose() const;
     void close() const;
 

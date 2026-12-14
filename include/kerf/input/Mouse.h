@@ -16,9 +16,20 @@ enum class CursorMode {
     Locked // use for 3d
 };
 
+// position in window coordinates and held buttons, before any edge detection
+struct MouseState {
+    glm::vec2 position = glm::vec2(0.0f);
+    bool left = false;
+    bool right = false;
+    bool middle = false;
+};
+
 class Mouse {
 private:
-    GLFWwindow* window; // non-owning pointer to the window
+    GLFWwindow* window; // non-owning pointer to the window, nullptr reads the simulated state instead
+
+    MouseState simulated;
+    glm::ivec2 simulatedWindowSize = glm::ivec2(0);
 
     bool leftMouseUp = false;
     bool leftMouseDown = false;
@@ -50,6 +61,10 @@ public:
     // update
     void update();
 
+    // takes effect on the next update, only used without a window
+    void simulate(const MouseState& state);
+    void setSimulatedWindowSize(const glm::ivec2& size);
+
     // sets the window cursor mode
     void applyCursor(CursorMode mode);
     CursorMode getAppliedCursor() const { return appliedCursorMode; }
@@ -72,6 +87,11 @@ public:
     bool getMiddlePressed() const { return middleMousePressed; }
     bool getMiddleUp() const { return middleMouseUp; }
 
+private:
+    MouseState readState() const;
+    glm::ivec2 getWindowSize() const;
+    glm::ivec2 getFramebufferSize() const;
+    glm::vec2 clampToWindow(const glm::vec2& point) const;
 };
 
 } // namespace kerf

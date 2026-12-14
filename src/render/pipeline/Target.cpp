@@ -456,6 +456,78 @@ void Target::clearPlane(const std::string& name) const
     }
 }
 
+PixelData Target::readPlane(const std::string& name) const
+{
+    require(*this);
+    const TargetPlane* plane = impl->findPlane(name);
+    if (!plane)
+    {
+        throw std::runtime_error(
+            ANSI_RED + "[Target] no plane named '" + name + "'" + ANSI_RESET
+        );
+    }
+
+    PixelData data;
+    data.width = impl->width;
+    data.height = impl->height;
+    const std::size_t count = static_cast<std::size_t>(data.width) * data.height;
+    data.pixels.assign(count, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+
+    // read without touching the draw framebuffer
+    GLint previousRead = 0;
+    GLint previousPack = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &previousPack);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, impl->fbo->getFBO());
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    if (plane->getColorIndex() >= 0)
+    {
+        glReadBuffer(GL_COLOR_ATTACHMENT0 + static_cast<GLenum>(plane->getColorIndex()));
+    }
+
+    switch (plane->getFormat())
+    {
+        case Format::RGBA8:
+        case Format::RGB16F:
+        {
+            glReadPixels(0, 0, data.width, data.height, GL_RGBA, GL_FLOAT, data.pixels.data());
+            break;
+        }
+        case Format::Depth24:
+        {
+            std::vector<GLfloat> depth(count);
+            glReadPixels(0, 0, data.width, data.height, GL_DEPTH_COMPONENT, GL_FLOAT, depth.data());
+            for (std::size_t i = 0; i < count; ++i)
+            {
+                data.pixels[i].r = depth[i];
+            }
+            break;
+        }
+        case Format::UnsignedInt8:
+        {
+            std::vector<GLuint> values(count);
+            glReadPixels(0, 0, data.width, data.height, GL_RED_INTEGER, GL_UNSIGNED_INT, values.data());
+            for (std::size_t i = 0; i < count; ++i)
+            {
+                data.pixels[i].r = static_cast<float>(values[i]);
+            }
+            break;
+        }
+    }
+
+    glPixelStorei(GL_PACK_ALIGNMENT, previousPack);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+
+    // OpenGL rows start at the bottom
+    for (int y = 0; y < data.height / 2; ++y)
+    {
+        const auto top = data.pixels.begin() + static_cast<std::ptrdiff_t>(y) * data.width;
+        const auto bottom = data.pixels.begin() + static_cast<std::ptrdiff_t>(data.height - 1 - y) * data.width;
+        std::swap_ranges(top, top + data.width, bottom);
+    }
+    return data;
+}
+
 void Target::bindSamplers(Shader* shader, std::span<const Target> inputs)
 {
     if (!shader)

@@ -130,6 +130,20 @@ Node3d* Node3d::getChild(std::size_t index) const
 }
 
 // ------------------------------------------------------------
+// Name
+// ------------------------------------------------------------
+
+const std::string& Node3d::getName() const
+{
+    return name;
+}
+
+void Node3d::setName(const std::string& name)
+{
+    this->name = name;
+}
+
+// ------------------------------------------------------------
 // Transform Setters
 // ------------------------------------------------------------
 

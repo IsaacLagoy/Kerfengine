@@ -1,4 +1,5 @@
 build/
+tests/scratch/
 .cache/
 example/
 .vscode/

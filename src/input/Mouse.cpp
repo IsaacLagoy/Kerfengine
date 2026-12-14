@@ -5,21 +5,55 @@
 namespace kerf {
 
 // ---------------------------------------------------
-// Helpers
+// Window access
 // ---------------------------------------------------
 
-static glm::vec2 clampToWindow(GLFWwindow* window, const glm::vec2& point) {
-    int winW = 0;
-    int winH = 0;
-    glfwGetWindowSize(window, &winW, &winH);
-    return glm::clamp(point, glm::vec2(0.0f), glm::vec2(static_cast<float>(winW), static_cast<float>(winH)));
-}
+MouseState Mouse::readState() const {
+    if (!window)
+    {
+        return simulated;
+    }
 
-static glm::vec2 rawCursorPosition(GLFWwindow* window) {
     double mx = 0.0;
     double my = 0.0;
     glfwGetCursorPos(window, &mx, &my);
-    return glm::vec2(static_cast<float>(mx), static_cast<float>(my));
+
+    MouseState state;
+    state.position = glm::vec2(static_cast<float>(mx), static_cast<float>(my));
+    state.left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+    state.right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+    state.middle = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS;
+    return state;
+}
+
+glm::ivec2 Mouse::getWindowSize() const {
+    glm::ivec2 size = simulatedWindowSize;
+    if (window)
+    {
+        glfwGetWindowSize(window, &size.x, &size.y);
+    }
+    return size;
+}
+
+glm::ivec2 Mouse::getFramebufferSize() const {
+    glm::ivec2 size = simulatedWindowSize;
+    if (window)
+    {
+        glfwGetFramebufferSize(window, &size.x, &size.y);
+    }
+    return size;
+}
+
+glm::vec2 Mouse::clampToWindow(const glm::vec2& point) const {
+    return glm::clamp(point, glm::vec2(0.0f), glm::vec2(getWindowSize()));
+}
+
+void Mouse::simulate(const MouseState& state) {
+    simulated = state;
+}
+
+void Mouse::setSimulatedWindowSize(const glm::ivec2& size) {
+    simulatedWindowSize = size;
 }
 
 // ---------------------------------------------------
@@ -39,7 +73,7 @@ void Mouse::applyCursor(CursorMode mode) {
     // put virtual on real location
     if (isCaptured && !wasCaptured)
     {
-        position = clampToWindow(window, rawCursorPosition(window));
+        position = clampToWindow(readState().position);
         resetBaseline = true;
         virtualCursor = true;
     }
@@ -58,7 +92,10 @@ void Mouse::applyCursor(CursorMode mode) {
             glfwMode = GLFW_CURSOR_DISABLED;
             break;
     }
-    glfwSetInputMode(window, GLFW_CURSOR, glfwMode);
+    if (window)
+    {
+        glfwSetInputMode(window, GLFW_CURSOR, glfwMode);
+    }
 
     // put real on virtual location
     if (wasCaptured && !isCaptured)
@@ -66,12 +103,16 @@ void Mouse::applyCursor(CursorMode mode) {
         virtualCursor = false;
         if (mode != CursorMode::Locked)
         {
-            glfwSetCursorPos(window, position.x, position.y);
+            if (window)
+            {
+                glfwSetCursorPos(window, position.x, position.y);
+            }
+            simulated.position = position;
         }
     }
 
     // raw motion only matters while locked
-    if (glfwRawMouseMotionSupported())
+    if (window && glfwRawMouseMotionSupported())
     {
         glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, mode == CursorMode::Locked ? GLFW_TRUE : GLFW_FALSE);
     }
@@ -83,27 +124,24 @@ glm::vec2 Mouse::mouseWorld(Camera& camera) {
     const double mx = static_cast<double>(position.x);
     const double my = static_cast<double>(position.y);
 
-    int winW = 0;
-    int winH = 0;
-    int fbW = 0;
-    int fbH = 0;
-    glfwGetWindowSize(window, &winW, &winH);
-    glfwGetFramebufferSize(window, &fbW, &fbH);
+    const glm::ivec2 windowSize = getWindowSize();
+    const glm::ivec2 framebufferSize = getFramebufferSize();
 
-    if (winW <= 0 || winH <= 0) 
+    if (windowSize.x <= 0 || windowSize.y <= 0) 
     {
         return glm::vec2(0.0f);
     }
 
     const glm::vec2 screen(
-        static_cast<float>(mx * static_cast<double>(fbW) / static_cast<double>(winW)),
-        static_cast<float>(my * static_cast<double>(fbH) / static_cast<double>(winH))
+        static_cast<float>(mx * static_cast<double>(framebufferSize.x) / static_cast<double>(windowSize.x)),
+        static_cast<float>(my * static_cast<double>(framebufferSize.y) / static_cast<double>(windowSize.y))
     );
     return camera.screenToWorld(screen);
 }
 
 void Mouse::update() {
-    const glm::vec2 raw = rawCursorPosition(window);
+    const MouseState state = readState();
+    const glm::vec2 raw = state.position;
     if (!virtualCursor)
     {
         position = raw;
@@ -116,7 +154,7 @@ void Mouse::update() {
             position += raw - lastRawPosition;
         }
         resetBaseline = false;
-        position = clampToWindow(window, position);
+        position = clampToWindow(position);
     }
     lastRawPosition = raw;
 
@@ -124,9 +162,9 @@ void Mouse::update() {
     bool wasRightPressed = rightMousePressed;
     bool wasMiddlePressed = middleMousePressed;
 
-    leftMousePressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
-    rightMousePressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
-    middleMousePressed = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS;
+    leftMousePressed = state.left;
+    rightMousePressed = state.right;
+    middleMousePressed = state.middle;
 
     leftMouseDown = leftMousePressed && !wasLeftPressed;
     rightMouseDown = rightMousePressed && !wasRightPressed;

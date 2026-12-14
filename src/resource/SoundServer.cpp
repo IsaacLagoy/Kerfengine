@@ -18,6 +18,27 @@ constexpr ma_uint64 TO_END = ~static_cast<ma_uint64>(0);
 ma_engine engine;
 bool initialized = false;
 
+// Without a device, time left over from the last update
+constexpr ma_uint32 HEADLESS_SAMPLE_RATE = 48000;
+constexpr ma_uint32 HEADLESS_CHANNELS = 2;
+bool headlessAudio = false;
+double headlessFrames = 0.0;
+
+// Mixes dt seconds of audio and throws it away
+void advanceHeadless(float dt)
+{
+    constexpr ma_uint64 BLOCK = 512;
+    float discarded[BLOCK * HEADLESS_CHANNELS];
+
+    headlessFrames += static_cast<double>(dt) * HEADLESS_SAMPLE_RATE;
+    while (headlessFrames >= 1.0)
+    {
+        const ma_uint64 frames = std::min(BLOCK, static_cast<ma_uint64>(headlessFrames));
+        ma_engine_read_pcm_frames(&engine, discarded, frames, nullptr);
+        headlessFrames -= static_cast<double>(frames);
+    }
+}
+
 [[noreturn]] void fail(const std::string& message)
 {
     throw std::runtime_error(ANSI_RED + "[SoundServer] " + message + ANSI_RESET);
@@ -339,16 +360,26 @@ void SoundServer::Voice::applyConfig(const SoundConfig& config)
     source.loopsLeft = loopsLeftFor(config.loops);
 }
 
-void SoundServer::init()
+void SoundServer::init(bool headless)
 {
     if (initialized)
     {
         return;
     }
-    if (ma_engine_init(nullptr, &engine) != MA_SUCCESS)
+
+    ma_engine_config config = ma_engine_config_init();
+    if (headless)
+    {
+        config.noDevice = MA_TRUE;
+        config.channels = HEADLESS_CHANNELS;
+        config.sampleRate = HEADLESS_SAMPLE_RATE;
+    }
+    if (ma_engine_init(&config, &engine) != MA_SUCCESS)
     {
         fail("could not start the audio engine");
     }
+    headlessAudio = headless;
+    headlessFrames = 0.0;
     initialized = true;
 }
 
@@ -366,11 +397,15 @@ void SoundServer::shutdown()
     initialized = false;
 }
 
-void SoundServer::update()
+void SoundServer::update(float dt)
 {
     if (!initialized)
     {
         return;
+    }
+    if (headlessAudio)
+    {
+        advanceHeadless(dt);
     }
     // Free finished and faded out voices
     for (auto& voice : voices)

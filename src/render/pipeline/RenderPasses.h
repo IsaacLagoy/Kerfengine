@@ -35,7 +35,8 @@ public:
         int windowHeight,
         Target color,
         PresentFit fit,
-        Filter filter
+        Filter filter,
+        const Target& screen // drawn to instead of the window when set
     );
 };
 

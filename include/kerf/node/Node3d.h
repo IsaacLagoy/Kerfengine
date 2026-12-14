@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
 #include <vector>
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -48,6 +49,9 @@ private:
 
     // back pointer to scene
     Scene* scene = nullptr;
+
+    // optional label for debugging, does not need to be unique
+    std::string name;
 
 public:
     // ------------------------------------------------------------
@@ -107,6 +111,8 @@ public:
     // mirroring by a parent is reported as a negated y scale
     glm::vec3 getWorldScale() const;
 
+    const std::string& getName() const;
+
     // node tree
     Node3d* getParent() const;
     Scene* getScene() const;
@@ -128,6 +134,8 @@ public:
     // ------------------------------------------------------------
     // Setters
     // ------------------------------------------------------------
+
+    void setName(const std::string& name);
 
     // transforms
     void setX(float x);

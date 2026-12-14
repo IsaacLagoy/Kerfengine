@@ -9,6 +9,7 @@ else()
 endif()
 
 option(KERF_BUILD_EXAMPLES "Build Kerfengine demo executables" ${KERF_IS_TOP_LEVEL})
+option(KERF_BUILD_TESTS "Build the headless tests, run them with tests/run.sh or ctest" ${KERF_IS_TOP_LEVEL})
 option(KERF_USE_SYSTEM_GLAD "Use a host-provided GLAD instead of vendored glad.c" OFF)
 option(KERF_BUILD_AUDIO_TOOLS "Fetch libogg and libvorbis to build kerf_oggenc for kerf_convert_audio" ON)
 option(KERF_ENABLE_SANITIZERS
@@ -307,13 +308,12 @@ target_link_libraries(kerf PUBLIC
 )
 
 # --------------------------------------------------
-# Demo and test executables (one per .cpp under tests/demos and tests/functionality)
+# Demo executables (one per .cpp under tests/demos)
 # --------------------------------------------------
 
 if(KERF_BUILD_EXAMPLES)
     file(GLOB_RECURSE KERF_EXAMPLE_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/demos/*.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/functionality/*.cpp"
     )
     set(KERF_EXAMPLE_TARGETS)
     foreach(SRC_FILE ${KERF_EXAMPLE_SOURCES})
@@ -337,4 +337,13 @@ if(KERF_BUILD_EXAMPLES)
     if(KERF_EXAMPLE_TARGETS)
         add_dependencies(kerf_examples ${KERF_EXAMPLE_TARGETS})
     endif()
+endif()
+
+# --------------------------------------------------
+# Headless tests
+# --------------------------------------------------
+
+if(KERF_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()

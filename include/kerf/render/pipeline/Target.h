@@ -1,6 +1,7 @@
 #pragma once
 
 #include <kerf/render/pipeline/Format.h>
+#include <kerf/render/pipeline/PixelData.h>
 #include <kerf/render/pipeline/TargetSize.h>
 
 #include <glm/glm.hpp>
@@ -130,6 +131,9 @@ public:
     void beginOutput() const;
     void endOutput() const;
     void clearPlane(const std::string& name) const;
+
+    // Copies a plane back from the GPU. Unlike beginOutput this never clears it.
+    PixelData readPlane(const std::string& name) const;
 
     static void bindSamplers(Shader* shader, std::span<const Target> inputs);
 

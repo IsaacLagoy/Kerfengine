@@ -64,7 +64,58 @@ cmake -S . -B build
 cmake --build build
 ```
 
-A top-level configure with no `CMAKE_BUILD_TYPE` defaults to **RelWithDebInfo**. That builds the `kerf` library, vendored `kerf_glad`, and every executable under `tests/demos/` (interactive demos) and `tests/functionality/` (checks). After each demo links, `resources/` and `shaders/` are copied next to that binary. clangd gets a `compile_commands.json` symlink next to this source tree (top-level configures only).
+A top-level configure with no `CMAKE_BUILD_TYPE` defaults to **RelWithDebInfo**. That builds the `kerf` library, vendored `kerf_glad`, the interactive demos under `tests/demos/` and the headless tests under `tests/functionality/`. After each demo links, `resources/` and `shaders/` are copied next to that binary. clangd gets a `compile_commands.json` symlink next to this source tree (top-level configures only).
+
+### Testing
+
+Tests run headless: no window, no dock icon, no sound and no real mouse or keyboard input.
+
+```bash
+tests/run.sh                    # build and run everything
+tests/run.sh node               # tests with "node" in their name
+tests/run.sh node "*drop*"      # only matching test cases
+tests/run.sh --update textbox   # save the current images as the reference
+tests/run.sh --scratch idea     # run tests/scratch/idea.cpp, which git ignores
+```
+
+`tests/functionality/<folder>/<name>_test.cpp` becomes the test `<folder>_<name>`. There is no list to update.
+
+```cpp
+#include "Harness.h"
+
+using namespace kerf;
+using namespace kerf::test;
+
+TEST_CASE("a card follows the mouse")
+{
+    TestApp app({ .size = glm::ivec2(400, 300) });
+    Drag* card = new Drag({
+        .scale = glm::vec2(0.1f),
+        .mesh = TestApp::quad(),
+        .material = TestApp::white(),
+        .collider = Collider2D::box(2.0f, 2.0f),
+    });
+    card->setName("card");
+    app.scene.addNode(card);
+
+    app.mouse.drag(glm::vec2(0.0f), glm::vec2(0.5f, 0.2f)); // world positions
+    CHECK(card->getWorldPosition() == near(glm::vec3(0.5f, 0.2f, 0.0f)));
+
+    app.stepTo(1.0f);              // simulated seconds since the start
+    app.capture("card");           // build/test-output/<test>/card.png
+    app.checkGolden("card");       // compares with tests/golden/<test>/card.png
+}
+```
+
+- **Prefer checks on state or a few pixels** (`app.pixel(world)`). Keep reference images for text, layout and shaders, and look at the image before saving it with `--update`.
+- **`app.captureSheet("name", { 0.0f, 0.5f, 1.0f })`** puts several moments in one image.
+- **`app.dump()`** lists the node tree with positions, layers, colors and input state. A failed test prints it and saves its last frame.
+- **`app.onFrame`** runs game logic after each update, and **`app.onRender`** replaces the default passes.
+- **A capture of a single flat color fails**, because it usually means nothing was drawn.
+
+Outside of the tests, `Engine(width, height, { .headless = true })` gives the same mode. It throws on OpenGL errors after each pass, `engine.update(dt)` takes a fixed step, and `engine.readScreen()` returns what a window would show.
+
+Window resizing by the user, the real cursor and audible sound are not covered, check those with the demos.
 
 ### Build types
 
@@ -110,10 +161,11 @@ cmake --build build --target kerf_examples   # all demos
 cmake --build build --target kerf_glad       # vendored GLAD
 
 cmake -S . -B build -DKERF_BUILD_EXAMPLES=OFF
+cmake -S . -B build -DKERF_BUILD_TESTS=OFF
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DKERF_ENABLE_SANITIZERS=ON
 ```
 
-`KERF_BUILD_EXAMPLES` defaults **ON** when this repo is the CMake source root and **OFF** when it is `add_subdirectory`. The compile-commands symlink is top-level only; example asset copies run whenever examples are built.
+`KERF_BUILD_EXAMPLES` and `KERF_BUILD_TESTS` default **ON** when this repo is the CMake source root and **OFF** when it is `add_subdirectory`. The compile-commands symlink is top-level only; example asset copies run whenever examples are built.
 
 ```bash
 find ../src ../include -type f -exec wc -l {} +

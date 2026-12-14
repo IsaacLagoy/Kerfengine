@@ -12,10 +12,18 @@ void Keyboard::update() {
     {
         bool wasPressed = keysPressed[i];
 
-        keysPressed[i] = glfwGetKey(window, i) == GLFW_PRESS;
+        keysPressed[i] = window ? glfwGetKey(window, i) == GLFW_PRESS : keysSimulated[i];
         keysDown[i] = keysPressed[i] && !wasPressed;
         keysUp[i] = !keysPressed[i] && wasPressed;
     }
+}
+
+void Keyboard::simulate(int key, bool pressed) {
+    keysSimulated.at(key) = pressed;
+}
+
+void Keyboard::clearSimulated() {
+    keysSimulated.fill(false);
 }
 
 } // namespace kerf

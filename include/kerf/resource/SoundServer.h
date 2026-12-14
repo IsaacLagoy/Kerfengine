@@ -36,9 +36,10 @@ public:
     SoundServer() = delete;
     ~SoundServer() = delete;
 
-    static void init();
+    // headless plays to no device, update moves the sounds forward instead
+    static void init(bool headless = false);
     static void shutdown();
-    static void update();
+    static void update(float dt = 0.0f);
 
     static void loadSound(const std::string& name, const std::string& path, const SoundConfig& defaultConfig = {}, bool stream = false);
     static void setDefaultConfig(const std::string& name, const SoundConfig& defaultConfig);

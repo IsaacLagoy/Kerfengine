@@ -66,6 +66,7 @@ public:
     // testing functions
     int getRigidBodyCount() const;
     int getButtonCount() const;
+    Node3d* getRoot() const;
 
     void setSelectedDrag(Drag* drag);
     Drag* getSelectedDrag() const;
@@ -91,7 +92,6 @@ public:
     void update(float dt, Mouse& mouse);
 
 private:
-    Node3d* getRoot() const;
     RigidBody* getRigidBodyHead() const;
     RigidBody* getRigidBodyTail() const;
     Button* getButtonHead() const;

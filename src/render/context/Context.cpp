@@ -5,7 +5,9 @@
 
 namespace kerf {
     
-Context::Context(int width, int height, bool resizable)
+Context::Context(int width, int height, bool resizable, bool headless) :
+    headless(headless),
+    headlessSize(width, height)
 {
     initWindow(width, height, resizable);
     initGL();
@@ -32,10 +34,34 @@ void Context::close() const
     glfwSetWindowShouldClose(window, GLFW_TRUE);
 }
 
-void Context::resize(int width, int height) const
+void Context::resize(int width, int height)
 {
+    if (headless)
+    {
+        headlessSize = glm::ivec2(width, height);
+        return;
+    }
+
     glfwSetWindowSize(window, width, height);
     glViewport(0, 0, width, height);
+}
+
+void Context::getFramebufferSize(int& width, int& height) const
+{
+    // a hidden window still reports the display's scaling
+    if (headless)
+    {
+        width = headlessSize.x;
+        height = headlessSize.y;
+        return;
+    }
+
+    glfwGetFramebufferSize(window, &width, &height);
+}
+
+bool Context::isHeadless() const
+{
+    return headless;
 }
 
 GLFWwindow* Context::getWindow() const 
@@ -50,6 +76,9 @@ void Context::setTitle(const std::string& title) const
 
 void Context::initWindow(int width, int height, bool resizable)
 {
+    // no dock icon or menu bar on macOS
+    glfwInitHint(GLFW_COCOA_MENUBAR, headless ? GLFW_FALSE : GLFW_TRUE);
+
     if (!glfwInit()) 
     {
         throw std::runtime_error("Failed to initialize GLFW");
@@ -69,6 +98,10 @@ void Context::initWindow(int width, int height, bool resizable)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE); // required on macOS
+
+    // never show or focus a headless window
+    glfwWindowHint(GLFW_VISIBLE, headless ? GLFW_FALSE : GLFW_TRUE);
+    glfwWindowHint(GLFW_FOCUSED, headless ? GLFW_FALSE : GLFW_TRUE);
 
     // attempt to create the window
     window = glfwCreateWindow(width, height, "Kerfengine", nullptr, nullptr);
