@@ -38,6 +38,7 @@
 // render
 #include <kerf/render/buffer/FrameBuffer.h>
 #include <kerf/render/camera/Camera.h>
+#include <kerf/render/camera/Projection.h>
 // don't add context
 #include <kerf/render/material/Material.h>
 #include <kerf/render/pipeline/Format.h>

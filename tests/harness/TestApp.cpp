@@ -163,7 +163,7 @@ TestApp::TestApp(const Params& params) :
     dt(params.dt),
     exceptions(std::uncaught_exceptions()),
     engine(sharedEngine()),
-    camera(params.zoom),
+    camera(OrthographicProjection{params.zoom}),
     color(TargetSize::fromScale(1.0f), Filter::Linear, { TargetPlane("uColor", Format::RGBA8, params.background, true) }),
     mouse(*this),
     keyboard(*this)

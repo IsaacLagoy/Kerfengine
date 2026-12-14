@@ -2,48 +2,56 @@
 #include <kerf/render/shared/Viewport.h>
 #include <kerf/shared/Const.h>
 #include <glm/gtc/matrix_transform.hpp>
-#include <stdexcept>
 
 namespace kerf {
-    
-Camera::Camera(float zoom) : 
-      zoom(zoom)
+
+Camera::Camera(const Projection& projection) :
+    projection(projection.clone()),
+    position(0.0f, 0.0f, projection.getFramingZ(1.0f))
 {
     updateView();
 }
 
 Camera::~Camera() {}
 
-void Camera::setZoom(float zoom)
+Camera::Camera(const Camera& other) :
+    projection(other.projection->clone()),
+    position(other.position),
+    view(other.view)
+{}
+
+Camera& Camera::operator=(const Camera& other)
 {
-    this->zoom = zoom;
+    projection = other.projection->clone();
+    position = other.position;
+    view = other.view;
+    return *this;
 }
 
-void Camera::setClipRange(float near, float far)
+void Camera::setProjection(const Projection& projection)
 {
-    this->near = near;
-    this->far = far;
+    this->projection = projection.clone();
 }
 
-void Camera::setPosition(const glm::vec2& position)
+void Camera::setPosition(const glm::vec3& position)
 {
     this->position = position;
     updateView();
 }
 
-glm::mat4 Camera::getProjection(const Viewport& viewport) const
+void Camera::setZ(float z)
 {
-    // zoom sets the kept side, the aspect the other one
-    float halfW = 1.0f / zoom;
-    float halfH = 1.0f / zoom;
-    switch (viewport.getKeepDim())
-    {
-        case Viewport::KeepDim::Width: halfH = halfW / viewport.getAspect(); break;
-        case Viewport::KeepDim::Height: halfW = halfH * viewport.getAspect(); break;
-        case Viewport::KeepDim::Invalid:
-            throw std::runtime_error(ANSI_RED + "[Camera] the viewport has no KeepDim, set it with setSize" + ANSI_RESET);
-    }
-    return glm::ortho(-halfW, halfW, -halfH, halfH, near, far);
+    setPosition(glm::vec3(position.x, position.y, z));
+}
+
+void Camera::setPosition(const glm::vec2& position)
+{
+    setPosition(glm::vec3(position, this->position.z));
+}
+
+const Projection& Camera::getProjection() const
+{
+    return *projection;
 }
 
 glm::mat4 Camera::getView() const
@@ -51,19 +59,18 @@ glm::mat4 Camera::getView() const
     return view;
 }
 
-glm::vec2 Camera::getPosition() const
+glm::vec3 Camera::getPosition() const
 {
     return position;
 }
 
-float Camera::getNear() const
-{
-    return near;
-}
+// ------------------------------------------------
+// conversions
+// ------------------------------------------------
 
-float Camera::getFar() const
+Ray Camera::screenToRay(const Viewport& viewport, const glm::vec2& screen) const
 {
-    return far;
+    return ndcToRay(viewport, viewport.screenToNdc(screen));
 }
 
 glm::vec2 Camera::screenToWorld(const Viewport& viewport, const glm::vec2& screen) const
@@ -71,10 +78,19 @@ glm::vec2 Camera::screenToWorld(const Viewport& viewport, const glm::vec2& scree
     return ndcToWorld(viewport, viewport.screenToNdc(screen));
 }
 
+glm::vec2 Camera::worldToScreen(const Viewport& viewport, const glm::vec3& world) const
+{
+    const glm::vec4 clip = worldToClip(viewport, world);
+    if (clip.w <= 0.0f)
+    {
+        return glm::vec2(INFINITY_FLOAT);
+    }
+    return viewport.ndcToScreen(glm::vec2(clip) / clip.w);
+}
+
 glm::vec2 Camera::worldToScreen(const Viewport& viewport, const glm::vec2& world) const
 {
-    const glm::vec4 clip = getProjection(viewport) * view * glm::vec4(world, 0.0f, 1.0f);
-    return viewport.ndcToScreen(glm::vec2(clip) / clip.w);
+    return worldToScreen(viewport, glm::vec3(world, 0.0f));
 }
 
 std::map<std::string, glm::vec2> Camera::getWindowCorners(const Viewport& viewport) const
@@ -87,14 +103,43 @@ std::map<std::string, glm::vec2> Camera::getWindowCorners(const Viewport& viewpo
     };
 }
 
+glm::vec4 Camera::worldToClip(const Viewport& viewport, const glm::vec3& world) const
+{
+    return projection->getMatrix(viewport) * view * glm::vec4(world, 1.0f);
+}
+
+Ray Camera::ndcToRay(const Viewport& viewport, const glm::vec2& ndc) const
+{
+    // unproject at two depths, the far plane is avoided because it loses precision when it is far away
+    const glm::mat4 inverseProjection = glm::inverse(projection->getMatrix(viewport));
+    glm::vec4 start = inverseProjection * glm::vec4(ndc, -1.0f, 1.0f);
+    glm::vec4 end = inverseProjection * glm::vec4(ndc, 0.0f, 1.0f);
+    start /= start.w;
+    end /= end.w;
+
+    const glm::mat4 inverseView = glm::inverse(view);
+    return {
+        .origin = glm::vec3(inverseView * start),
+        .direction = glm::normalize(glm::vec3(inverseView * (end - start)))
+    };
+}
+
 glm::vec2 Camera::ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const
 {
-    return glm::vec2(glm::inverse(getProjection(viewport) * view) * glm::vec4(ndc, 0.0f, 1.0f));
+    const Ray ray = ndcToRay(viewport, ndc);
+    const glm::vec2 world(ray.origin - ray.direction * (ray.origin.z / ray.direction.z));
+
+    // the line also meets planes behind the camera
+    if (worldToClip(viewport, glm::vec3(world, 0.0f)).w <= 0.0f)
+    {
+        return glm::vec2(INFINITY_FLOAT);
+    }
+    return world;
 }
 
 void Camera::updateView()
 {
-    view = glm::translate(glm::mat4(1.0f), glm::vec3(-position, 0.0f));
+    view = glm::translate(glm::mat4(1.0f), -position);
 }
 
 } // namespace kerf

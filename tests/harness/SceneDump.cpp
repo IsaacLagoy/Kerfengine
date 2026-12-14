@@ -81,8 +81,15 @@ void describe(std::ostream& out, const Node3d& node, const Camera* camera, const
     }
     if (camera && viewport)
     {
-        const glm::vec2 screen = camera->worldToScreen(*viewport, glm::vec2(position));
-        out << "  px (" << std::lround(screen.x) << ", " << std::lround(screen.y) << ")";
+        const glm::vec2 screen = camera->worldToScreen(*viewport, position);
+        if (glm::any(glm::isinf(screen)))
+        {
+            out << "  [behind camera]";
+        }
+        else
+        {
+            out << "  px (" << std::lround(screen.x) << ", " << std::lround(screen.y) << ")";
+        }
     }
 
     const auto* textbox = dynamic_cast<const Textbox*>(&node);

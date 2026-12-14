@@ -73,6 +73,8 @@ public:
 
     // position
     glm::vec2 getPosition() const { return position; }
+
+    // see Camera::screenToWorld
     glm::vec2 mouseWorld(const Camera& camera, const Viewport& viewport);
 
     // button

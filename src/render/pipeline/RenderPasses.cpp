@@ -68,19 +68,19 @@ void bindCameraUniforms(Shader* shader, Scene* scene, const Viewport& viewport)
     const GLint invLoc = glGetUniformLocation(program, "uInvProjection");
     if (invLoc >= 0)
     {
-        const glm::mat4 invProjection = glm::inverse(camera->getProjection(viewport));
+        const glm::mat4 invProjection = glm::inverse(camera->getProjection().getMatrix(viewport));
         glUniformMatrix4fv(invLoc, 1, GL_FALSE, glm::value_ptr(invProjection));
     }
 
     const GLint nearLoc = glGetUniformLocation(program, "uNear");
     if (nearLoc >= 0) 
     {
-        glUniform1f(nearLoc, camera->getNear());
+        glUniform1f(nearLoc, camera->getProjection().getNear());
     }
 
     const GLint farLoc = glGetUniformLocation(program, "uFar");
     if (farLoc >= 0) {
-        glUniform1f(farLoc, camera->getFar());
+        glUniform1f(farLoc, camera->getProjection().getFar());
     }
 }
 

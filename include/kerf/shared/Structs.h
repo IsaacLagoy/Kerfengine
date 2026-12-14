@@ -10,4 +10,11 @@ struct Face {
     glm::vec2 v3;
 };
 
+struct Ray {
+    glm::vec3 origin;
+
+    // unit length
+    glm::vec3 direction;
+};
+
 } // namespace kerf

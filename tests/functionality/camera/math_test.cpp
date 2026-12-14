@@ -12,11 +12,11 @@ TEST_CASE("the view follows zoom and viewport")
     {
         for (const glm::ivec2& size : { glm::ivec2(300, 600), glm::ivec2(500, 500), glm::ivec2(1600, 900) })
         {
-            Camera camera(zoom);
+            Camera camera(OrthographicProjection{zoom});
             const Viewport viewport(size, Viewport::KeepDim::Width);
             const float w = 1.0f / zoom;
             const float h = w / (static_cast<float>(size.x) / static_cast<float>(size.y));
-            CHECK(camera.getProjection(viewport) == near(glm::ortho(-w, w, -h, h, -1000.0f, 1000.0f), 1e-5f));
+            CHECK(camera.getProjection().getMatrix(viewport) == near(glm::ortho(-w, w, -h, h, -1000.0f, 1000.0f), 1e-5f));
             CHECK(camera.getView() == glm::mat4(1.0f));
 
             camera.setPosition(glm::vec2(3.0f, -2.0f));
@@ -24,16 +24,14 @@ TEST_CASE("the view follows zoom and viewport")
         }
     }
 
-    Camera camera(1.0f);
-    camera.setZoom(2.0f);
-    camera.setClipRange(-5.0f, 10.0f);
+    const OrthographicProjection projection(2.0f, -5.0f, 10.0f);
     const glm::ivec2 size(1000, 500);
-    CHECK(camera.getNear() == -5.0f);
-    CHECK(camera.getFar() == 10.0f);
-    CHECK(camera.getProjection(Viewport(size, Viewport::KeepDim::Width)) == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
+    CHECK(projection.getNear() == -5.0f);
+    CHECK(projection.getFar() == 10.0f);
+    CHECK(projection.getMatrix(Viewport(size, Viewport::KeepDim::Width)) == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
 
     // the same size with the height kept instead
-    CHECK(camera.getProjection(Viewport(size, Viewport::KeepDim::Height)) == near(glm::ortho(-1.0f, 1.0f, -0.5f, 0.5f, -5.0f, 10.0f), 1e-5f));
+    CHECK(projection.getMatrix(Viewport(size, Viewport::KeepDim::Height)) == near(glm::ortho(-1.0f, 1.0f, -0.5f, 0.5f, -5.0f, 10.0f), 1e-5f));
 }
 
 TEST_CASE("a scene works without a camera")
@@ -47,7 +45,7 @@ TEST_CASE("a scene works without a camera")
 
 TEST_CASE("mouse picking")
 {
-    Camera camera(0.5f);
+    Camera camera(OrthographicProjection{0.5f});
 
     // an 800x400 image centered in an 800x600 window
     Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);

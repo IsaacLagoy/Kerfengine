@@ -42,12 +42,25 @@ card->setLayer(2.0f);                     // another name for setZ
 - **2D nodes can tilt:** the 3D setters work on them too.
 
 ```cpp
-Camera camera(0.5f); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
-camera.setPosition(glm::vec2(1.0f, 0.0f));
+Camera camera(OrthographicProjection{0.5f}); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
+camera.setPosition(glm::vec2(1.0f, 0.0f));   // keeps z
 scene.setCamera(&camera);
 ```
 
-The camera is not a node and is always orthographic. The scene does not own it, so keep it alive while the scene uses it. See `docs/perspective-and-ray-picking.md` for the perspective plans.
+The camera is not a node. The scene does not own it, so keep it alive while the scene uses it.
+
+The camera keeps its own copy of the projection, so zooming and switching to perspective both set a new one:
+
+```cpp
+const PerspectiveProjection perspective(glm::radians(60.0f)); // fov of the width (height with TargetSize::fitHeight)
+camera.setProjection(perspective);
+camera.setZ(perspective.getFramingZ(0.5f)); // layer 0 keeps the size it has with zoom 0.5
+```
+
+- **Perspective needs distance:** a camera only sees what is below its z. One constructed with a perspective projection starts where layer 0 looks like zoom 1, but `setProjection` does not move it.
+- **Use braces for the projection:** `Camera camera(OrthographicProjection(zoom));` with a variable declares a function in C++.
+- **Other projections:** inherit from `Projection` and implement `clone`, `getMatrix` and `getFramingZ`.
+- **Buttons only line up on layer 0 in perspective:** the mouse is placed on the z = 0 plane, so hover and drag are off on other layers. See `docs/perspective-and-ray-picking.md` for the plan.
 
 The camera knows nothing about the window. The engine keeps the size of the rendered image and where it lands in the window in a `Viewport`, which is passed along whenever that matters:
 

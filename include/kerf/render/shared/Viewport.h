@@ -13,7 +13,7 @@ namespace kerf {
  */
 class Viewport {
 public:
-    // the side the camera's zoom sets, the other follows the aspect
+    // the side the camera's zoom or fov sets, the other follows the aspect
     enum class KeepDim {
         Invalid,
         Width,

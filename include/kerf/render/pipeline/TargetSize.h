@@ -25,7 +25,7 @@ struct TargetSize {
     static TargetSize fromPixels(int width, int height);
 
     // present these with PresentFit::Stretch, they already match the window's aspect
-    // the camera then shows 2 / zoom of the world along the fixed side and more or less along the other
+    // an orthographic camera then shows 2 / zoom of the world along the fixed side and more or less along the other
     static TargetSize fitWidth(int width);
     static TargetSize fitHeight(int height);
 };

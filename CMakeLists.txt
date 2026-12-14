@@ -144,6 +144,7 @@ set(KERF_SOURCES
     src/render/pipeline/TargetSize.cpp
     src/render/pipeline/RenderPasses.cpp
     src/render/camera/Camera.cpp
+    src/render/camera/Projection.cpp
     src/render/material/AbstractModel.cpp
     src/render/material/Material.cpp
     src/render/shared/Viewport.cpp

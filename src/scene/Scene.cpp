@@ -130,7 +130,7 @@ void Scene::draw(const Viewport& viewport) const
     glm::mat4 viewProjection(1.0f);
     if (camera) 
     {
-        viewProjection = camera->getProjection(viewport) * camera->getView();
+        viewProjection = camera->getProjection().getMatrix(viewport) * camera->getView();
     }
 
     // draw node tree
@@ -154,6 +154,9 @@ void Scene::update(float dt, Mouse& mouse, const Viewport& viewport)
 
     // update buttons
     const glm::vec2 mousePosition = mouse.mouseWorld(*camera, viewport);
+
+    // a perspective camera may not see the plane the mouse is placed on
+    const bool mouseAway = glm::any(glm::isinf(mousePosition));
     const bool mouseDown = mouse.getLeftDown();
     const bool mousePressed = mouse.getLeftPressed();
 
@@ -162,7 +165,7 @@ void Scene::update(float dt, Mouse& mouse, const Viewport& viewport)
 
     for (Button* button = buttonTail->prevButton; button != buttonHead; button = button->prevButton)
     {
-        if (scope && !scope->contains(button))
+        if (mouseAway || (scope && !scope->contains(button)))
         {
             // hovers end and held buttons release, but nothing new is clicked
             button->updateButton(dt, mousePosition, false, false, true);

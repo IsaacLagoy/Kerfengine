@@ -45,7 +45,7 @@ public:
 
 TEST_CASE("node tree")
 {
-    Camera camera(1.0f);
+    Camera camera(OrthographicProjection{1.0f});
     const Viewport viewport(glm::ivec2(800, 600), Viewport::KeepDim::Width);
     Mouse mouse(nullptr);
 

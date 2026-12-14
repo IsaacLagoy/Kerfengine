@@ -32,17 +32,17 @@ TEST_CASE("a viewport needs a side to keep")
     Viewport viewport;
     CHECK(viewport.getKeepDim() == Viewport::KeepDim::Invalid);
 
-    const Camera camera(1.0f);
-    CHECK_THROWS_AS(camera.getProjection(viewport), std::runtime_error);
+    const Camera camera(OrthographicProjection{1.0f});
+    CHECK_THROWS_AS(camera.getProjection().getMatrix(viewport), std::runtime_error);
     CHECK_THROWS_AS(camera.screenToWorld(viewport, glm::vec2(0.0f)), std::runtime_error);
 
     viewport.setSize(glm::ivec2(200, 100), Viewport::KeepDim::Width);
-    CHECK_NOTHROW(camera.getProjection(viewport));
+    CHECK_NOTHROW(camera.getProjection().getMatrix(viewport));
 }
 
 TEST_CASE("one camera works with several viewports")
 {
-    Camera camera(1.0f);
+    Camera camera(OrthographicProjection{1.0f});
     camera.setPosition(glm::vec2(2.0f, 0.0f));
 
     // a minimap in the top right corner of the main view
@@ -84,7 +84,7 @@ TEST_CASE("the engine tells its viewport what was drawn")
 
 TEST_CASE("a camera is ready as soon as the scene switches to it")
 {
-    Camera second(1.0f);
+    Camera second(OrthographicProjection{1.0f});
     second.setPosition(glm::vec2(5.0f, 0.0f));
 
     // bars on the sides, so the mouse is wrong without the viewport
