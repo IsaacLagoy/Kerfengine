@@ -14,10 +14,16 @@ class Drag;
  * Locking, callbacks, and the claim flow live in DropBase.
  */
 class Drop : public DropBase {
+public:
+    // adds no settings of its own
+    using Params = DropBase::Params;
+
 private:
     Drag* drag = nullptr;
 
 public:
+    explicit Drop();
+    explicit Drop(const Params& params);
     Drop(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
     ~Drop();
 

@@ -5,12 +5,26 @@
 
 namespace kerf {
 
+Drag::Drag() : Drag(Params{}) {}
+
+Drag::Drag(const Params& params) :
+    Button({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = params.mesh,
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+        .collider = params.collider,
+    }),
+    locked(params.locked)
+{}
+
 Drag::Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
     : Button(position, angle, scale, mesh, material, shader, collider)
-{
-    relativePosition = glm::vec2(0.0f);
-    velocity = glm::vec2(0.0f);
-}
+{}
 
 Drag::~Drag()
 {

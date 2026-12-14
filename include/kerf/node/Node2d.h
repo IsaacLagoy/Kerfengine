@@ -1,8 +1,8 @@
 #pragma once
 
 #include <glm/glm.hpp>
-
 #include <kerf/node/Node3d.h>
+
 
 namespace kerf {
 
@@ -14,11 +14,29 @@ namespace kerf {
  */
 class Node2d : public Node3d {
 public:
-    explicit Node2d(const glm::vec2& position = glm::vec2(0.0f), float angle = 0.0f, const glm::vec2& scale = glm::vec2(1.0f));
-    virtual ~Node2d();
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f; 
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+    };
 
-    // glm would silently narrow an (x, y, angle) pose to a position
-    explicit Node2d(const glm::vec3& pose) = delete;
+public:
+    // ------------------------------------------------------------
+    // Rule of 5
+    // ------------------------------------------------------------
+
+    explicit Node2d();
+    
+    explicit Node2d(
+        const glm::vec2& position, 
+        float radians, 
+        const glm::vec2& scale
+    );
+
+    explicit Node2d(const Params& params);
+
+    virtual ~Node2d();
 
     Node2d(const Node2d& other) = delete;
     Node2d(Node2d&& other) = delete;
@@ -31,11 +49,26 @@ public:
     using Node3d::setScale;
     using Node3d::setWorldPosition;
 
+    // ------------------------------------------------------------
+    // Getters
+    // ------------------------------------------------------------
+
+    // another name for z
+    float getLayer() const;
+
+    // around z in radians, wrapped to +-pi
+    float getRadians() const;
+    float getWorldRadians() const;
+
+    // ------------------------------------------------------------
+    // Setters
+    // ------------------------------------------------------------
+
     // keeps the layer
     void setPosition(const glm::vec2& position);
 
     // around z in radians, replaces any tilt
-    void setRotation(float angle);
+    void setRadians(float radians);
 
     // keeps the z scale
     void setScale(const glm::vec2& scale);
@@ -45,11 +78,6 @@ public:
 
     // another name for z
     void setLayer(float layer);
-    float getLayer() const;
-
-    // around z in radians, wrapped to +-pi
-    float getAngle() const;
-    float getWorldAngle() const;
 };
 
 } // namespace kerf

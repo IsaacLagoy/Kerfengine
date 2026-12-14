@@ -4,8 +4,20 @@
 
 namespace kerf {
     
-Button::Button()
-    : Model2d()
+Button::Button() : Button(Params{}) {}
+
+Button::Button(const Params& params) :
+    Model2d({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = params.mesh,
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+    }),
+    collider(params.collider)
 {}
 
 Button::Button(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
@@ -31,7 +43,9 @@ void Button::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDo
         mousePressed = false;
     }
 
-    isHovered = !forceOff && collider.isPointInside(pointToLocalSpace(mousePosition));
+    // nothing to hit without a collider
+    const bool hasCollider = collider.type != ColliderType::INVALID;
+    isHovered = !forceOff && hasCollider && collider.isPointInside(pointToLocalSpace(mousePosition));
 
     isDown = shouldBeDown(wasDown, isHovered, mouseDown, mousePressed);
     const bool isPressed = isHovered && mousePressed;

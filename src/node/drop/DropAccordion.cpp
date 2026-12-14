@@ -15,6 +15,27 @@ constexpr float kLayerStep = 0.01f;
 
 } // namespace
 
+DropAccordion::DropAccordion() : DropAccordion(Params{}) {}
+
+DropAccordion::DropAccordion(const Params& params) :
+    DropBase({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = params.mesh,
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+        .collider = params.collider,
+        .locked = params.locked,
+    }),
+    followSpeed(params.followSpeed),
+    itemLayer(params.itemLayer)
+{
+    setCapacity(params.capacity);
+}
+
 DropAccordion::DropAccordion(
     const glm::vec2& position,
     float angle,
@@ -226,7 +247,7 @@ float DropAccordion::getLength() const
 glm::vec2 DropAccordion::axis() const
 {
     // local +x, reversed when this node is mirrored along it
-    const float r = getWorldAngle();
+    const float r = getWorldRadians();
     const float direction = getWorldScale().x < 0.0f ? -1.0f : 1.0f;
     return direction * glm::vec2(std::cos(r), std::sin(r));
 }

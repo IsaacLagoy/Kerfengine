@@ -7,6 +7,24 @@
 
 namespace kerf {
 
+StickyDrop::StickyDrop() : StickyDrop(Params{}) {}
+
+StickyDrop::StickyDrop(const Params& params) :
+    Drop({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = params.mesh,
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+        .collider = params.collider,
+        .locked = params.locked,
+    }),
+    pullBack(params.pullTime)
+{}
+
 StickyDrop::StickyDrop(
     const glm::vec2& position,
     float angle,

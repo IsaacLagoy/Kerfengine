@@ -7,7 +7,19 @@ namespace kerf {
 // Constructors
 // ------------------------------------------------------------
 
-Model2d::Model2d() : Node2d() {}
+Model2d::Model2d() : Model2d(Params{}) {}
+
+Model2d::Model2d(const Params& params) :
+    Node2d({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+    }),
+    AbstractModel(params.mesh, params.material, params.shader)
+{
+    setColor(params.color);
+}
 
 Model2d::Model2d(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader) :
     Node2d(position, angle, scale),

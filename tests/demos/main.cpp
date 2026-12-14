@@ -91,7 +91,7 @@ int main()
     // main loop
     while (!engine.shouldClose())
     {
-        fanModel->setRotation(fanModel->getAngle() + 0.01f);
+        fanModel->setRadians(fanModel->getRadians() + 0.01f);
 
         glm::quat rotationCube = cube->getRotation();
         rotationCube = glm::angleAxis(glm::radians(1.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * rotationCube;

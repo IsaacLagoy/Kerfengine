@@ -16,13 +16,23 @@ class Model3d : public Node3d, public AbstractModel {
     friend class Scene;
 
 public:
+    struct Params {
+        glm::vec3 position = glm::vec3(0.0f);
+        glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        glm::vec3 scale = glm::vec3(1.0f);
+        Mesh* mesh = nullptr;
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+    };
+
+public:
+    explicit Model3d();
+    explicit Model3d(const Params& params);
     Model3d(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale, Mesh* mesh, Material* material, Shader* shader);
     ~Model3d() = default;
 
 protected:
-    // protected constructor for scene sentinel nodes
-    Model3d();
-
     virtual void draw(const glm::mat4& viewProjection) override;
 };
 

@@ -1,6 +1,6 @@
 #include <kerf/node/Node3d.h>
 #include <kerf/scene/Scene.h>
-#include <glm/gtc/matrix_transform.hpp>
+#include <kerf/shared/Math.h>
 #include <algorithm>
 
 
@@ -9,6 +9,10 @@ namespace kerf {
 // ------------------------------------------------------------
 // Constructors
 // ------------------------------------------------------------
+
+Node3d::Node3d() : Node3d(Params{}) {}
+
+Node3d::Node3d(const Params& params) : Node3d(params.position, params.rotation, params.scale) {}
 
 Node3d::Node3d(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale) :
     position(position),
@@ -371,12 +375,6 @@ bool Node3d::isDescendantOf(const Node3d* ancestor) const
 // ------------------------------------------------------------
 // Update Model Matrix
 // ------------------------------------------------------------
-
-glm::mat4 Node3d::computeModelMatrix(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale)
-{
-    const glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(rotation);
-    return glm::scale(modelMatrix, scale);
-}
 
 void Node3d::updateModelMatrix()
 {

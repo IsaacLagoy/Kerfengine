@@ -1,4 +1,5 @@
 #include <kerf/kerf.h>
+#include <kerf/shared/Math.h>
 
 #include <cmath>
 #include <cstdlib>
@@ -266,7 +267,7 @@ bool isNear(const glm::mat4& a, const glm::mat4& b)
 bool worldMatchesMatrix(const Node3d& node)
 {
     return isNear(
-        Node3d::computeModelMatrix(node.getWorldPosition(), node.getWorldRotation(), node.getWorldScale()),
+        computeModelMatrix(node.getWorldPosition(), node.getWorldRotation(), node.getWorldScale()),
         node.getModelMatrix());
 }
 
@@ -290,17 +291,24 @@ void runTransformChecks(Mesh* quad, Material* solid)
 {
     const glm::mat4 identity(1.0f);
 
+    // scale, then rotate, then translate
+    {
+        const glm::quat turn = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+        const glm::mat4 model = computeModelMatrix(glm::vec3(1.0f, 2.0f, 3.0f), turn, glm::vec3(2.0f, 3.0f, 4.0f));
+        CHECK(isNear(glm::vec3(model * glm::vec4(1.0f)), glm::vec3(-2.0f, 4.0f, 7.0f)));
+    }
+
     // matrix getters follow the tree
     {
         Node2d* parent = new Node2d(glm::vec2(1.0f, 2.0f), 0.5f, glm::vec2(2.0f, 3.0f));
-        Node2d* child = new Node2d(glm::vec2(0.5f, -1.0f), 0.25f);
-        Node2d* grandchild = new Node2d(glm::vec2(0.1f, 0.2f), 0.3f);
+        Node2d* child = new Node2d({ .position = glm::vec2(0.5f, -1.0f), .radians = 0.25f });
+        Node2d* grandchild = new Node2d({ .position = glm::vec2(0.1f, 0.2f), .radians = 0.3f });
         CHECK(child->getParentModelMatrix() == identity);
 
         child->addChild(grandchild);
         parent->addChild(child);
         parent->setPosition(glm::vec2(-1.0f, 0.5f));
-        parent->setRotation(1.0f);
+        parent->setRadians(1.0f);
 
         CHECK(child->getParentModelMatrix() == parent->getModelMatrix());
         CHECK(isNear(child->getModelMatrix(), parent->getModelMatrix() * child->getLocalModelMatrix()));
@@ -321,7 +329,7 @@ void runTransformChecks(Mesh* quad, Material* solid)
         Node2d node;
         CHECK(node.getModelMatrix() == identity);
         node.setPosition(glm::vec2(1.0f, 2.0f));
-        node.setRotation(glm::radians(90.0f));
+        node.setRadians(glm::radians(90.0f));
         node.setScale(glm::vec2(2.0f, 3.0f));
         // local (1, 1) scales to (2, 3), turns to (-3, 2), then moves by (1, 2)
         CHECK(isNear(glm::vec3(node.getModelMatrix() * glm::vec4(1.0f, 1.0f, 0.0f, 1.0f)), glm::vec3(-2.0f, 4.0f, 0.0f)));
@@ -365,12 +373,12 @@ void runTransformChecks(Mesh* quad, Material* solid)
         CHECK(node.getRotation() == tilt);
 
         // angles wrap to +-pi
-        node.setRotation(0.7f);
-        CHECK(isNear(node.getAngle(), 0.7f));
-        node.setRotation(0.7f + glm::two_pi<float>());
-        CHECK(isNear(node.getAngle(), 0.7f));
-        node.setRotation(-3.0f);
-        CHECK(isNear(node.getAngle(), -3.0f));
+        node.setRadians(0.7f);
+        CHECK(isNear(node.getRadians(), 0.7f));
+        node.setRadians(0.7f + glm::two_pi<float>());
+        CHECK(isNear(node.getRadians(), 0.7f));
+        node.setRadians(-3.0f);
+        CHECK(isNear(node.getRadians(), -3.0f));
     }
 
     // layers add up through parents
@@ -391,7 +399,7 @@ void runTransformChecks(Mesh* quad, Material* solid)
     {
         Node2d node(glm::vec2(1.0f, 2.0f), 0.5f, scale);
         CHECK(isNear(node.getWorldPosition(), node.getPosition()));
-        CHECK(isNear(node.getWorldAngle(), 0.5f));
+        CHECK(isNear(node.getWorldRadians(), 0.5f));
         CHECK(isNear(node.getWorldScale(), glm::vec3(scale, 1.0f)));
 
         // uniform size, so the child has no shear
@@ -421,11 +429,11 @@ void runTransformChecks(Mesh* quad, Material* solid)
     // a sheared child still reports a pure rotation along its x axis
     {
         Node2d parent(glm::vec2(0.0f), 0.0f, glm::vec2(0.5f, 2.0f));
-        Node2d* child = new Node2d(glm::vec2(0.0f), 0.6f);
+        Node2d* child = new Node2d({ .radians = 0.6f });
         parent.addChild(child);
 
         const glm::vec3 x(child->getModelMatrix()[0]);
-        CHECK(isNear(child->getWorldAngle(), std::atan2(x.y, x.x)));
+        CHECK(isNear(child->getWorldRadians(), std::atan2(x.y, x.x)));
         CHECK(isNear(child->getWorldRotation() * glm::vec3(0.0f, 0.0f, 1.0f), glm::vec3(0.0f, 0.0f, 1.0f)));
     }
 
@@ -433,7 +441,7 @@ void runTransformChecks(Mesh* quad, Material* solid)
     for (const glm::vec2& scale : { glm::vec2(0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(0.0f, 1.0f) })
     {
         Node2d parent(glm::vec2(0.0f), 0.0f, scale);
-        Node2d* child = new Node2d(glm::vec2(1.0f, 2.0f), 0.5f);
+        Node2d* child = new Node2d({ .position = glm::vec2(1.0f, 2.0f), .radians = 0.5f });
         parent.addChild(child);
         child->setWorldPosition(glm::vec2(3.0f));
         child->setWorldPosition(glm::vec3(3.0f));
@@ -447,7 +455,7 @@ void runTransformChecks(Mesh* quad, Material* solid)
         body.setLayer(5.0f);
         body.update(0.1f);
         CHECK(isNear(body.getPosition(), glm::vec3(0.1f, 0.2f, 5.0f)));
-        CHECK(isNear(body.getAngle(), 0.5f));
+        CHECK(isNear(body.getRadians(), 0.5f));
 
         const glm::quat tilt = glm::angleAxis(0.5f, glm::vec3(1.0f, 0.0f, 0.0f));
         body.setRotation(tilt);
@@ -551,7 +559,7 @@ int main()
 
     while (!engine.shouldClose())
     {
-        parent->setRotation(parent->getAngle() + 0.02f);
+        parent->setRadians(parent->getRadians() + 0.02f);
 
         engine.update();
         engine.scenePass(sceneColor);

@@ -24,6 +24,23 @@ class Drag;
 class DropBase : public Button {
     friend class Drag;
 
+public:
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f;
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+        Mesh* mesh = nullptr;
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+
+        // without a collider it is never hovered or clicked
+        Collider2D collider = Collider2D();
+
+        bool locked = false;
+    };
+
 private:
     bool locked = false;
 
@@ -32,6 +49,8 @@ private:
     std::function<bool(const Drag*)> acceptDragCallback;
 
 public:
+    explicit DropBase();
+    explicit DropBase(const Params& params);
     DropBase(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
 
     // getters

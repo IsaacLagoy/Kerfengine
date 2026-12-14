@@ -3,6 +3,7 @@
 #include <kerf/resource/ShaderServer.h>
 #include <kerf/resource/TextureServer.h>
 #include <kerf/resource/ObjServer.h>
+#include <kerf/shared/Math.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <stdexcept>
@@ -14,6 +15,33 @@ namespace kerf {
 struct TextVertex {
     float x, y, u, v, r, g, b, a;
 };
+
+Textbox::Textbox() : Textbox(Params{}) {}
+
+Textbox::Textbox(const Params& params) :
+    Model2d({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = ObjServer::getMesh("unit"),
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+    }),
+    content(params.content),
+    wrap(params.wrap),
+    alignment(params.alignment),
+    overflow(params.overflow),
+    minSize(params.minSize),
+    maxSize(params.maxSize),
+    padding(params.padding),
+    lineGapScale(params.lineGapScale),
+    poseAlignment(params.poseAlignment),
+    textShader(params.textShader)
+{
+    initBuffers();
+}
 
 Textbox::Textbox(
     const TextContent& content,
@@ -348,7 +376,6 @@ glm::mat4 Textbox::getBaseModelMatrix() const
 
     // Pivot is the world position, so a parent transform moves and scales the text.
     // Rebuilt from world parts rather than the model matrix, so a parent never shears it.
-    // Textbox's own scale is 1; getWorldScale() is the composed parent scale.
     const glm::mat4 world = computeModelMatrix(getWorldPosition(), getWorldRotation(), getWorldScale());
     return glm::translate(world, glm::vec3(boxPos, 0.0f));
 }

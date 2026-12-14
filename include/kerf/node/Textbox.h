@@ -10,6 +10,30 @@ namespace kerf {
     
 
 class Textbox : public Model2d {
+public:
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f;
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+
+        // of the background, the mesh is always the unit square
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+
+        TextContent content = {};
+        TextLayout::Wrap wrap = TextLayout::Wrap::NONE;
+        TextLayout::Alignment alignment = TextLayout::Alignment::TOP_LEFT;
+        glm::bvec2 overflow = glm::bvec2(true);
+        glm::vec2 minSize = glm::vec2(0.0f);
+        glm::vec2 maxSize = glm::vec2(-1.0f);
+        glm::vec2 padding = glm::vec2(0.0f);
+        float lineGapScale = 1.0f;
+        TextLayout::Alignment poseAlignment = TextLayout::Alignment::CENTER;
+        Shader* textShader = nullptr;
+    };
+
 private:
     TextContent content;
 
@@ -45,6 +69,8 @@ private:
     int vertCount = 0;
 
 public:
+    explicit Textbox();
+    explicit Textbox(const Params& params);
     Textbox(
         const TextContent& content,
         const glm::vec2& position,

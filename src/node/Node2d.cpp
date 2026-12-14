@@ -20,8 +20,14 @@ float angleAroundZ(const glm::quat& rotation)
 // Constructors
 // ------------------------------------------------------------
 
-Node2d::Node2d(const glm::vec2& position, float angle, const glm::vec2& scale) :
-    Node3d(glm::vec3(position, 0.0f), glm::angleAxis(angle, kZAxis), glm::vec3(scale, 1.0f))
+Node2d::Node2d() : Node2d(Params{}) {}
+
+Node2d::Node2d(const glm::vec2& position, float radians, const glm::vec2& scale) :
+    Node3d(glm::vec3(position, 0.0f), glm::angleAxis(radians, kZAxis), glm::vec3(scale, 1.0f))
+{}
+
+Node2d::Node2d(const Params& params) :
+    Node3d(glm::vec3(params.position, params.layer), glm::angleAxis(params.radians, kZAxis), glm::vec3(params.scale, 1.0f))
 {}
 
 Node2d::~Node2d()
@@ -38,9 +44,9 @@ void Node2d::setPosition(const glm::vec2& position)
     setPosition(glm::vec3(position, getZ()));
 }
 
-void Node2d::setRotation(float angle)
+void Node2d::setRadians(float radians)
 {
-    setRotation(glm::angleAxis(angle, kZAxis));
+    setRotation(glm::angleAxis(radians, kZAxis));
 }
 
 void Node2d::setScale(const glm::vec2& scale)
@@ -76,12 +82,12 @@ float Node2d::getLayer() const
     return getZ();
 }
 
-float Node2d::getAngle() const
+float Node2d::getRadians() const
 {
     return angleAroundZ(getRotation());
 }
 
-float Node2d::getWorldAngle() const
+float Node2d::getWorldRadians() const
 {
     return angleAroundZ(getWorldRotation());
 }

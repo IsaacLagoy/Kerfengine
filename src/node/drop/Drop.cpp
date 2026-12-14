@@ -4,6 +4,10 @@
 
 namespace kerf {
 
+Drop::Drop() : Drop(Params{}) {}
+
+Drop::Drop(const Params& params) : DropBase(params) {}
+
 Drop::Drop(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
     : DropBase(position, angle, scale, mesh, material, shader, collider)
 {}

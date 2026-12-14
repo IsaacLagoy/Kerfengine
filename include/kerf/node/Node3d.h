@@ -21,6 +21,13 @@ class Scene;
 class Node3d {
     friend class Scene;
 
+public:
+    struct Params {
+        glm::vec3 position = glm::vec3(0.0f);
+        glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        glm::vec3 scale = glm::vec3(1.0f);
+    };
+
 private:
     // transform relative to the parent
     glm::vec3 position;
@@ -43,10 +50,21 @@ private:
     Scene* scene = nullptr;
 
 public:
+    // ------------------------------------------------------------
+    // Rule of 5
+    // ------------------------------------------------------------
+
+    explicit Node3d();
+
     explicit Node3d(
-        const glm::vec3& position = glm::vec3(0.0f),
-        const glm::quat& rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f),
-        const glm::vec3& scale = glm::vec3(1.0f));
+        const glm::vec3& position,
+        const glm::quat& rotation,
+        const glm::vec3& scale
+    );
+
+    explicit Node3d(const Params& params);
+
+    // deletes all chlidren too
     virtual ~Node3d();
 
     // disable copying and moving TODO implement
@@ -55,30 +73,26 @@ public:
     Node3d& operator=(const Node3d& other) = delete;
     Node3d& operator=(Node3d&& other) = delete;
 
-    static glm::mat4 computeModelMatrix(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale);
+    // ------------------------------------------------------------
+    // Functions
+    // ------------------------------------------------------------
+
+    // live
+    virtual void update(float dt);
+
+    // used for click detection
+    glm::vec3 pointToLocalSpace(const glm::vec3& point) const;
+    glm::vec2 pointToLocalSpace(const glm::vec2& point) const;
 
     // node tree management
     void addChild(Node3d* child);
     void removeFromParent();
 
-    // node tree getters
-    Node3d* getParent() const;
-    Scene* getScene() const;
-    std::size_t getChildCount() const;
-    Node3d* getChild(std::size_t index) const;
+    // ------------------------------------------------------------
+    // Getters
+    // ------------------------------------------------------------
 
-    // transform setters
-    void setX(float x);
-    void setY(float y);
-    void setZ(float z);
-    void setPosition(const glm::vec3& position);
-    void setRotation(const glm::quat& rotation);
-    void setScale(const glm::vec3& scale);
-
-    // does nothing if the parent is scaled to zero
-    void setWorldPosition(const glm::vec3& worldPosition);
-
-    // transform getters
+    // transforms
     float getX() const;
     float getY() const;
     float getZ() const;
@@ -86,11 +100,18 @@ public:
     glm::quat getRotation() const;
     glm::vec3 getScale() const;
 
-    // without a parent these match getPosition, getRotation and getScale
-    // mirroring by a parent is reported as a negated y scale
+    // world transforms
     glm::vec3 getWorldPosition() const;
     glm::quat getWorldRotation() const;
+
+    // mirroring by a parent is reported as a negated y scale
     glm::vec3 getWorldScale() const;
+
+    // node tree
+    Node3d* getParent() const;
+    Scene* getScene() const;
+    std::size_t getChildCount() const;
+    Node3d* getChild(std::size_t index) const;
 
     // local to world
     const glm::mat4& getModelMatrix() const;
@@ -104,15 +125,26 @@ public:
     // world to local, computed on each call TODO make this a dirty computation
     glm::mat4 getInverseModelMatrix() const;
 
-    // used for click detection
-    glm::vec3 pointToLocalSpace(const glm::vec3& point) const;
-    glm::vec2 pointToLocalSpace(const glm::vec2& point) const;
+    // ------------------------------------------------------------
+    // Setters
+    // ------------------------------------------------------------
 
-    // live
-    virtual void update(float dt);
+    // transforms
+    void setX(float x);
+    void setY(float y);
+    void setZ(float z);
+    void setPosition(const glm::vec3& position);
+    void setRotation(const glm::quat& rotation);
+    void setScale(const glm::vec3& scale);
+
+    // does nothing if the parent is scaled to zero
+    // TODO maybe add a debug mode to Kerfengine where this throws a warning if parent scale is 0
+    void setWorldPosition(const glm::vec3& worldPosition);
 
 protected:
     virtual void draw(const glm::mat4& viewProjection);
+
+    // hooks for adding self to other scene datastructures
     virtual void enterScene(Scene* scene);
     virtual void exitScene(Scene* scene);
 
@@ -121,9 +153,12 @@ private:
     void updateModelMatrix();
     void refreshModelMatrix();
 
+    // scene operations
     void unlinkTreeOnly();
     void removeFromScene();
     void propagateScene(Scene* oldScene, Scene* newScene);
+
+    // checks
     bool isSceneRoot() const;
     bool isDescendantOf(const Node3d* ancestor) const;
 };

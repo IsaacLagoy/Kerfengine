@@ -4,7 +4,26 @@
 
 namespace kerf {
 
-RigidBody::RigidBody() : Model2d() {}
+RigidBody::RigidBody() : RigidBody(Params{}) {}
+
+RigidBody::RigidBody(const Params& params) :
+    Model2d({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = params.mesh,
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+    }),
+    density(params.density),
+    velocity(params.velocity),
+    angularVelocity(params.angularVelocity),
+    collider(params.collider)
+{
+    initMass();
+}
 
 RigidBody::RigidBody(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider, float density, const glm::vec2& velocity, float angularVelocity) :
     Model2d(position, angle, scale, mesh, material, shader),

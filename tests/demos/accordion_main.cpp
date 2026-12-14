@@ -193,7 +193,7 @@ int main()
         }
         if (keys.getDown(GLFW_KEY_R))
         {
-            hand->setRotation(hand->getAngle() + glm::radians(15.0f));
+            hand->setRadians(hand->getRadians() + glm::radians(15.0f));
         }
         if (keys.getDown(GLFW_KEY_L))
         {

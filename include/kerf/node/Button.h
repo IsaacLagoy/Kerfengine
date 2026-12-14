@@ -17,6 +17,21 @@ class Shader;
 class Button : public Model2d {
     friend class Scene;
 
+public:
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f;
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+        Mesh* mesh = nullptr;
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+
+        // without a collider it is never hovered or clicked
+        Collider2D collider = Collider2D();
+    };
+
 private:
     Collider2D collider;
 
@@ -36,6 +51,8 @@ private:
     Button* prevButton = nullptr;
 
 public:
+    explicit Button();
+    explicit Button(const Params& params);
     Button(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
     ~Button();
 
@@ -60,9 +77,6 @@ public:
     void setLockCallbacks(bool lock) { lockCallbacks = lock; }
 
 protected:
-    // protected constructor for scene sentinel nodes
-    Button();
-
     virtual void onDown(float dt);
     virtual void onUp(float dt);
     virtual void onPressed(float dt);

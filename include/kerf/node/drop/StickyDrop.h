@@ -14,10 +14,30 @@ namespace kerf {
  * Once the drag has returned, it is unlocked.
  */
 class StickyDrop : public Drop {
+public:
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f;
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+        Mesh* mesh = nullptr;
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+
+        // without a collider it is never hovered or clicked
+        Collider2D collider = Collider2D();
+
+        bool locked = false;
+        float pullTime = 1.0f; // seconds
+    };
+
 private:
     PullBack pullBack;
 
 public:
+    explicit StickyDrop();
+    explicit StickyDrop(const Params& params);
     StickyDrop(
         const glm::vec2& position,
         float angle,

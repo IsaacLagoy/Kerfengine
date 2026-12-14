@@ -7,7 +7,18 @@ namespace kerf {
 // Constructors
 // ------------------------------------------------------------
 
-Model3d::Model3d() : Node3d() {}
+Model3d::Model3d() : Model3d(Params{}) {}
+
+Model3d::Model3d(const Params& params) :
+    Node3d({
+        .position = params.position,
+        .rotation = params.rotation,
+        .scale = params.scale,
+    }),
+    AbstractModel(params.mesh, params.material, params.shader)
+{
+    setColor(params.color);
+}
 
 Model3d::Model3d(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale, Mesh* mesh, Material* material, Shader* shader) :
     Node3d(position, rotation, scale),

@@ -29,6 +29,26 @@ class Drag;
  * rotate it by -pi/2. Length is the box collider's width times world scale x.
  */
 class DropAccordion : public DropBase {
+public:
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f;
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+        Mesh* mesh = nullptr;
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+
+        // without a collider it is never hovered or clicked
+        Collider2D collider = Collider2D();
+
+        bool locked = false;
+        float followSpeed = 14.0f; // <= 0 snaps instantly
+        int capacity = -1; // -1 = unlimited
+        float itemLayer = 1.0f;
+    };
+
 private:
     struct Item {
         Drag* drag;
@@ -45,6 +65,8 @@ private:
     glm::vec2 lastMouse = glm::vec2(0.0f);
 
 public:
+    explicit DropAccordion();
+    explicit DropAccordion(const Params& params);
     DropAccordion(
         const glm::vec2& position,
         float angle,

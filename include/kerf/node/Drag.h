@@ -15,9 +15,26 @@ class DropBase;
 class Drag : public Button {
     friend class DropBase;
 
+public:
+    struct Params {
+        glm::vec2 position = glm::vec2(0.0f);
+        float radians = 0.0f;
+        glm::vec2 scale = glm::vec2(1.0f);
+        float layer = 0.0f;
+        Mesh* mesh = nullptr;
+        Material* material = nullptr;
+        Shader* shader = nullptr;
+        glm::vec4 color = glm::vec4(1.0f);
+
+        // without a collider it is never hovered or clicked
+        Collider2D collider = Collider2D();
+
+        bool locked = false;
+    };
+
 private:
-    glm::vec2 relativePosition; // world space
-    glm::vec2 velocity; // world space, uses dt
+    glm::vec2 relativePosition = glm::vec2(0.0f); // world space
+    glm::vec2 velocity = glm::vec2(0.0f); // world space, uses dt
     bool wasDragging = false;
     DropBase* parkedDrop = nullptr;
 
@@ -28,6 +45,8 @@ private:
     bool locked = false;
 
 public:
+    explicit Drag();
+    explicit Drag(const Params& params);
     Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
     ~Drag();
 

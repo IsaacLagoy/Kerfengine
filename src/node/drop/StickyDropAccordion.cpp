@@ -5,6 +5,27 @@
 
 namespace kerf {
 
+StickyDropAccordion::StickyDropAccordion() : StickyDropAccordion(Params{}) {}
+
+StickyDropAccordion::StickyDropAccordion(const Params& params) :
+    DropAccordion({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+        .mesh = params.mesh,
+        .material = params.material,
+        .shader = params.shader,
+        .color = params.color,
+        .collider = params.collider,
+        .locked = params.locked,
+        .followSpeed = params.followSpeed,
+        .capacity = params.capacity,
+        .itemLayer = params.itemLayer,
+    }),
+    pullTime(PullBack(params.pullTime).getDuration())
+{}
+
 StickyDropAccordion::StickyDropAccordion(
     const glm::vec2& position,
     float angle,
