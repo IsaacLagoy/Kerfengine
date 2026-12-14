@@ -1,6 +1,6 @@
 #include "RenderPasses.h"
 
-#include <kerf/render/camera/Camera.h>
+#include <kerf/node/camera/AbstractCamera.h>
 #include <kerf/render/interface/AbstractContext.h>
 #include <kerf/render/shared/Viewport.h>
 #include <kerf/resource/ObjServer.h>
@@ -58,7 +58,7 @@ void drawFullscreen()
 
 void bindCameraUniforms(Shader* shader, Scene* scene, const Viewport& viewport)
 {
-    Camera* camera = scene ? scene->getCamera() : nullptr;
+    const AbstractCamera* camera = scene ? scene->getCamera() : nullptr;
     if (!camera) 
     {
         return;
@@ -101,6 +101,12 @@ void RenderSystem::scenePass(
     if (!output)
     {
         throw std::runtime_error(ANSI_RED + "[Engine] scenePass requires an output target" + ANSI_RESET);
+    }
+
+    // Scene::draw throws too, but by then the output is bound and blending is off
+    if (!scene->getCamera())
+    {
+        throw std::runtime_error(ANSI_RED + "[Engine] scenePass requires a scene with a camera, see Scene::setCamera" + ANSI_RESET);
     }
 
     output.ensureSize(framebufferWidth, framebufferHeight);

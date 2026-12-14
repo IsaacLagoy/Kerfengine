@@ -3,7 +3,7 @@
 #include "Image.h"
 
 #include <kerf/Engine.h>
-#include <kerf/render/camera/Camera.h>
+#include <kerf/node/camera/Camera2d.h>
 #include <kerf/render/pipeline/Target.h>
 #include <kerf/scene/Scene.h>
 
@@ -102,7 +102,9 @@ private:
 
 public:
     Engine& engine;
-    Camera camera;
+
+    // a node of the scene, which deletes it
+    Camera2d& camera;
     Scene scene;
     Target color;
     TestMouse mouse;

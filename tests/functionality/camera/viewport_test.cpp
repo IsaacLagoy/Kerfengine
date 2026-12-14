@@ -32,7 +32,7 @@ TEST_CASE("a viewport needs a side to keep")
     Viewport viewport;
     CHECK(viewport.getKeepDim() == Viewport::KeepDim::Invalid);
 
-    const Camera camera(OrthographicProjection{1.0f});
+    const Camera2d camera(OrthographicProjection{1.0f});
     CHECK_THROWS_AS(camera.getProjection().getMatrix(viewport), std::runtime_error);
     CHECK_THROWS_AS(camera.screenToWorld(viewport, glm::vec2(0.0f)), std::runtime_error);
 
@@ -42,7 +42,7 @@ TEST_CASE("a viewport needs a side to keep")
 
 TEST_CASE("one camera works with several viewports")
 {
-    Camera camera(OrthographicProjection{1.0f});
+    Camera2d camera(OrthographicProjection{1.0f});
     camera.setPosition(glm::vec2(2.0f, 0.0f));
 
     // a minimap in the top right corner of the main view
@@ -84,9 +84,6 @@ TEST_CASE("the engine tells its viewport what was drawn")
 
 TEST_CASE("a camera is ready as soon as the scene switches to it")
 {
-    Camera second(OrthographicProjection{1.0f});
-    second.setPosition(glm::vec2(5.0f, 0.0f));
-
     // bars on the sides, so the mouse is wrong without the viewport
     TestApp app({ .size = glm::ivec2(400, 200) });
     const Target square(TargetSize::fromPixels(64, 64), Format::RGBA8, Filter::Nearest, "uColor");
@@ -97,13 +94,16 @@ TEST_CASE("a camera is ready as soon as the scene switches to it")
 
     Button* button = new Button({ .position = glm::vec2(5.9f, 0.9f), .collider = Collider2D::box(0.2f, 0.2f) });
     app.scene.addNode(button);
+    Camera2d* second = new Camera2d(OrthographicProjection(1.0f));
+    second->setPosition(glm::vec2(5.0f, 0.0f));
+    app.scene.addNode(second);
     app.step();
 
     // the second camera sees the button where the first sees nothing
     app.mouse.moveTo(glm::vec2(0.9f, 0.9f));
     CHECK(!button->getIsHovered());
 
-    app.scene.setCamera(&second);
+    app.scene.setCamera(second);
     app.engine.update(0.016f);
     CHECK(button->getIsHovered());
 }

@@ -2,8 +2,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <initializer_list>
 #include <stdexcept>
-#include <utility>
 
 using namespace kerf;
 using namespace kerf::test;
@@ -71,8 +71,8 @@ TEST_CASE("perspective frames layer 0 like orthographic")
             {
                 const Viewport viewport(size, keepDim);
                 const PerspectiveProjection projection(FOV);
-                const Camera orthographic(OrthographicProjection{zoom});
-                Camera perspective(projection);
+                const Camera3d orthographic(OrthographicProjection{zoom});
+                Camera3d perspective(projection);
                 perspective.setZ(projection.getFramingZ(zoom));
 
                 CAPTURE(size);
@@ -84,13 +84,13 @@ TEST_CASE("perspective frames layer 0 like orthographic")
     }
 
     // new cameras already see layer 0, orthographic ones stay at 0
-    CHECK(Camera(PerspectiveProjection{FOV}).getPosition() == near(glm::vec3(0.0f, 0.0f, 1.0f / glm::tan(FOV * 0.5f))));
-    CHECK(Camera(OrthographicProjection{0.5f}).getPosition() == glm::vec3(0.0f));
+    CHECK(Camera3d(PerspectiveProjection{FOV}).getPosition() == near(glm::vec3(0.0f, 0.0f, 1.0f / glm::tan(FOV * 0.5f))));
+    CHECK(Camera3d(OrthographicProjection{0.5f}).getPosition() == glm::vec3(0.0f));
 }
 
 TEST_CASE("moving and switching keep the rest of the camera")
 {
-    Camera camera(OrthographicProjection{1.0f});
+    Camera2d camera(OrthographicProjection{1.0f});
     camera.setPosition(glm::vec3(1.0f, 2.0f, 3.0f));
     camera.setPosition(glm::vec2(4.0f, 5.0f));
     CHECK(camera.getPosition() == glm::vec3(4.0f, 5.0f, 3.0f));
@@ -109,24 +109,16 @@ TEST_CASE("every camera has its own projection")
     const glm::mat4 perspective = PerspectiveProjection{FOV}.getMatrix(viewport);
     const glm::mat4 orthographic = OrthographicProjection{2.0f}.getMatrix(viewport);
 
-    Camera camera(PerspectiveProjection{FOV});
-    camera.setPosition(glm::vec3(1.0f, 2.0f, 3.0f));
-
-    // changing a copy leaves the original alone
-    Camera copy = camera;
-    CHECK(copy.getProjection().getMatrix(viewport) == perspective);
-    CHECK(copy.getPosition() == camera.getPosition());
-    CHECK(copy.getView() == camera.getView());
-    copy.setProjection(OrthographicProjection{2.0f});
-    CHECK(copy.getProjection().getMatrix(viewport) == orthographic);
+    // changing one camera leaves another with the same projection alone
+    Camera3d camera(PerspectiveProjection{FOV});
+    Camera3d other(camera.getProjection());
+    CHECK(other.getProjection().getMatrix(viewport) == perspective);
+    other.setProjection(OrthographicProjection{2.0f});
+    CHECK(other.getProjection().getMatrix(viewport) == orthographic);
     CHECK(camera.getProjection().getMatrix(viewport) == perspective);
 
-    // a moved from camera still works, and a camera can be given its own projection
-    Camera moved = std::move(camera);
-    CHECK(moved.getProjection().getMatrix(viewport) == perspective);
-    CHECK(camera.getProjection().getMatrix(viewport) == perspective);
+    // a camera can be given its own projection
     camera.setProjection(camera.getProjection());
-    camera = *&camera;
     CHECK(camera.getProjection().getMatrix(viewport) == perspective);
 }
 
@@ -137,13 +129,13 @@ TEST_CASE("rays pass through what is under the pixel")
     viewport.setScreenRect(glm::vec4(0.0f, 100.0f, 800.0f, 400.0f));
 
     // a distant far plane must not cost precision
+    const OrthographicProjection orthographic(0.5f);
+    const PerspectiveProjection perspective(FOV);
+    const PerspectiveProjection distant(FOV, 0.01f, 1e7f);
     int index = 0;
-    for (Camera camera : {
-        Camera(OrthographicProjection{0.5f}),
-        Camera(PerspectiveProjection{FOV}),
-        Camera(PerspectiveProjection{FOV, 0.01f, 1e7f})
-    })
+    for (const Projection* projection : std::initializer_list<const Projection*>{ &orthographic, &perspective, &distant })
     {
+        Camera3d camera(*projection);
         camera.setPosition(glm::vec3(1.0f, -0.5f, 4.0f));
         ++index;
         CAPTURE(index);
@@ -170,7 +162,7 @@ TEST_CASE("only perspective has a behind")
     const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
     const glm::vec2 screen(600.0f, 100.0f);
 
-    Camera perspective(PerspectiveProjection{FOV});
+    Camera3d perspective(PerspectiveProjection{FOV});
     for (float z : { 0.0f, -3.0f })
     {
         perspective.setZ(z);
@@ -181,7 +173,7 @@ TEST_CASE("only perspective has a behind")
     }
 
     // layer 0 is outside of this clip range, but the mouse still lines up with every layer
-    Camera orthographic(OrthographicProjection{1.0f, 1.0f, 10.0f});
+    Camera3d orthographic(OrthographicProjection{1.0f, 1.0f, 10.0f});
     for (float z : { 0.0f, -3.0f, 50.0f })
     {
         orthographic.setZ(z);
@@ -226,7 +218,7 @@ TEST_CASE("perspective is drawn")
 TEST_CASE("the mouse works on layer 0 in perspective")
 {
     TestApp app({ .size = glm::ivec2(400, 200) });
-    app.camera = Camera(PerspectiveProjection{FOV});
+    app.camera.setProjection(PerspectiveProjection{FOV});
     app.camera.setPosition(glm::vec3(2.0f, 1.0f, 5.0f));
 
     Drag* drag = new Drag({ .position = glm::vec2(3.0f, 1.5f), .collider = Collider2D::box(0.2f, 0.2f) });

@@ -42,31 +42,38 @@ card->setLayer(2.0f);                     // another name for setZ
 - **2D nodes can tilt:** the 3D setters work on them too.
 
 ```cpp
-Camera camera(OrthographicProjection{0.5f}); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
-camera.setPosition(glm::vec2(1.0f, 0.0f));   // keeps z
-scene.setCamera(&camera);
+Camera2d* camera = new Camera2d(OrthographicProjection(0.5f)); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
+camera->setPosition(glm::vec2(1.0f, 0.0f));                    // keeps the layer
+scene.addNode(camera);                                         // or player->addChild(camera) to follow the player
+scene.setCamera(camera);
 ```
 
-The camera is not a node. The scene does not own it, so keep it alive while the scene uses it.
+Like models, cameras come as `Camera2d` and `Camera3d`. Both work with every projection and share the rest through `AbstractCamera`, which is also what `scene.getCamera()` returns. Use its `getNode()` to move a camera of unknown type.
+
+The camera is a node, so the scene owns it and it moves and turns with its parent. A scene can hold several and uses the one passed to `setCamera`.
+
+- **Add it first:** `setCamera` throws if the camera is not in the scene.
+- **Drawing needs a camera:** a scene can be made and updated without one, but `draw` and `scenePass` throw. That is also the case after the camera in use is deleted or leaves the scene. Buttons do not react without a camera.
+- **Scale does not zoom:** the camera ignores its own scale, and a scaled or mirrored parent only moves it. Use the projection to zoom.
+- **Children stay on screen:** nodes added to the camera move with it.
 
 The camera keeps its own copy of the projection, so zooming and switching to perspective both set a new one:
 
 ```cpp
 const PerspectiveProjection perspective(glm::radians(60.0f)); // fov of the width (height with TargetSize::fitHeight)
-camera.setProjection(perspective);
-camera.setZ(perspective.getFramingZ(0.5f)); // layer 0 keeps the size it has with zoom 0.5
+camera->setProjection(perspective);
+camera->setLayer(perspective.getFramingZ(0.5f)); // layer 0 keeps the size it has with zoom 0.5
 ```
 
-- **Perspective needs distance:** a camera only sees what is below its z. One constructed with a perspective projection starts where layer 0 looks like zoom 1, but `setProjection` does not move it.
-- **Use braces for the projection:** `Camera camera(OrthographicProjection(zoom));` with a variable declares a function in C++.
+- **Perspective needs distance:** a camera that is not turned only sees what is below its z. One constructed with a perspective projection starts where layer 0 looks like zoom 1, but `setProjection` does not move it, and one constructed with params stays exactly where they say.
 - **Other projections:** inherit from `Projection` and implement `clone`, `getMatrix` and `getFramingZ`.
-- **Buttons only line up on layer 0 in perspective:** the mouse is placed on the z = 0 plane, so hover and drag are off on other layers. See `docs/perspective-and-ray-picking.md` for the plan.
+- **Buttons only line up on layer 0 in perspective or with a tilted camera:** the mouse is placed on the z = 0 plane, so hover and drag are off on other layers. See `docs/perspective-and-ray-picking.md` for the plan.
 
 The camera knows nothing about the window. The engine keeps the size of the rendered image and where it lands in the window in a `Viewport`, which is passed along whenever that matters:
 
 ```cpp
-const glm::vec2 world = engine.getMouse().mouseWorld(camera, engine.getViewport());
-const glm::vec2 pixel = camera.worldToScreen(engine.getViewport(), world);
+const glm::vec2 world = engine.getMouse().mouseWorld(*camera, engine.getViewport());
+const glm::vec2 pixel = camera->worldToScreen(engine.getViewport(), world);
 ```
 
 The engine has one viewport, so when a frame has several scene passes, the mouse uses the size of the last one.

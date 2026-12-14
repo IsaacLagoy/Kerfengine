@@ -2,11 +2,13 @@
 #include <kerf/scene/InputScope.h>
 #include <kerf/node/Node3d.h>
 #include <kerf/node/Button.h>
+#include <kerf/node/camera/AbstractCamera.h>
 #include <kerf/node/Drag.h>
-#include <kerf/render/camera/Camera.h>
 #include <kerf/render/shared/Viewport.h>
 #include <kerf/input/Mouse.h>
+#include <kerf/shared/Const.h>
 #include <glm/glm.hpp>
+#include <stdexcept>
 
 
 namespace kerf {
@@ -36,12 +38,16 @@ Scene::~Scene()
     selectedDrag = nullptr;
 }
 
-void Scene::setCamera(Camera* camera)
+void Scene::setCamera(AbstractCamera* camera)
 {
+    if (camera && camera->getNode().getScene() != this)
+    {
+        throw std::invalid_argument(ANSI_RED + "[Scene] setCamera requires a camera that was added to this scene" + ANSI_RESET);
+    }
     this->camera = camera;
 }
 
-Camera* Scene::getCamera() const
+AbstractCamera* Scene::getCamera() const
 {
     return camera;
 }
@@ -125,13 +131,14 @@ Button* Scene::getButtonTail() const
 
 void Scene::draw(const Viewport& viewport) const
 {
+    if (!camera)
+    {
+        throw std::runtime_error(ANSI_RED + "[Scene] draw requires a camera, see Scene::setCamera" + ANSI_RESET);
+    }
+
     // Camera once per frame; each model/text bind()s its own shader and
     // writes uViewProjection after that bind.
-    glm::mat4 viewProjection(1.0f);
-    if (camera) 
-    {
-        viewProjection = camera->getProjection().getMatrix(viewport) * camera->getView();
-    }
+    const glm::mat4 viewProjection = camera->getProjection().getMatrix(viewport) * camera->getView();
 
     // draw node tree
     root->draw(viewProjection);

@@ -7,7 +7,7 @@
 namespace kerf {    
     
 // forward declarations
-class Camera;
+class AbstractCamera;
 class Viewport;
 
 enum class CursorMode { 
@@ -74,8 +74,8 @@ public:
     // position
     glm::vec2 getPosition() const { return position; }
 
-    // see Camera::screenToWorld
-    glm::vec2 mouseWorld(const Camera& camera, const Viewport& viewport);
+    // see AbstractCamera::screenToWorld
+    glm::vec2 mouseWorld(const AbstractCamera& camera, const Viewport& viewport);
 
     // button
     bool getLeftDown() const { return leftMouseDown; }

@@ -2,6 +2,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <stdexcept>
+
 using namespace kerf;
 using namespace kerf::test;
 
@@ -12,7 +14,7 @@ TEST_CASE("the view follows zoom and viewport")
     {
         for (const glm::ivec2& size : { glm::ivec2(300, 600), glm::ivec2(500, 500), glm::ivec2(1600, 900) })
         {
-            Camera camera(OrthographicProjection{zoom});
+            Camera2d camera(OrthographicProjection{zoom});
             const Viewport viewport(size, Viewport::KeepDim::Width);
             const float w = 1.0f / zoom;
             const float h = w / (static_cast<float>(size.x) / static_cast<float>(size.y));
@@ -34,18 +36,19 @@ TEST_CASE("the view follows zoom and viewport")
     CHECK(projection.getMatrix(Viewport(size, Viewport::KeepDim::Height)) == near(glm::ortho(-1.0f, 1.0f, -0.5f, 0.5f, -5.0f, 10.0f), 1e-5f));
 }
 
-TEST_CASE("a scene works without a camera")
+TEST_CASE("a scene updates without a camera but cannot be drawn")
 {
     Scene scene;
     scene.addNode(new Button(glm::vec2(0.0f), 0.0f, glm::vec2(1.0f), nullptr, nullptr, nullptr, Collider2D::box(1.0f, 1.0f)));
     Mouse mouse(nullptr);
     scene.update(0.016f, mouse, Viewport());
-    scene.draw(Viewport());
+    CHECK(scene.getCamera() == nullptr);
+    CHECK_THROWS_AS(scene.draw(Viewport(glm::ivec2(800, 600), Viewport::KeepDim::Width)), std::runtime_error);
 }
 
 TEST_CASE("mouse picking")
 {
-    Camera camera(OrthographicProjection{0.5f});
+    Camera2d camera(OrthographicProjection{0.5f});
 
     // an 800x400 image centered in an 800x600 window
     Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);

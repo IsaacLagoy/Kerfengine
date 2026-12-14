@@ -58,7 +58,7 @@ std::string label(const Node3d& node)
     return typeName(node) + (node.getName().empty() ? "" : " \"" + node.getName() + "\"");
 }
 
-void describe(std::ostream& out, const Node3d& node, const Camera* camera, const Viewport* viewport)
+void describe(std::ostream& out, const Node3d& node, const AbstractCamera* camera, const Viewport* viewport)
 {
     const glm::vec3 position = node.getWorldPosition();
     const glm::vec3 scale = node.getWorldScale();
@@ -79,7 +79,11 @@ void describe(std::ostream& out, const Node3d& node, const Camera* camera, const
     {
         out << "  turn " << number(angles.z) << "deg";
     }
-    if (camera && viewport)
+    if (camera && &camera->getNode() == &node)
+    {
+        out << "  [in use]";
+    }
+    else if (camera && viewport)
     {
         const glm::vec2 screen = camera->worldToScreen(*viewport, position);
         if (glm::any(glm::isinf(screen)))
@@ -139,7 +143,7 @@ void describe(std::ostream& out, const Node3d& node, const Camera* camera, const
     out << "\n";
 }
 
-void dumpTree(std::ostream& out, const Node3d& node, const Camera* camera, const Viewport* viewport, int depth)
+void dumpTree(std::ostream& out, const Node3d& node, const AbstractCamera* camera, const Viewport* viewport, int depth)
 {
     out << std::string(static_cast<std::size_t>(depth) * 2, ' ');
     describe(out, node, camera, viewport);

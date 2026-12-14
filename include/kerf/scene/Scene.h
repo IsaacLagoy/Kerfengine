@@ -4,7 +4,7 @@ namespace kerf {
 
 // forward declarations
 class Node3d;
-class Camera;
+class AbstractCamera;
 class Button;
 class Mouse;
 class Drag;
@@ -39,7 +39,8 @@ private:
     // camera
     // ------------------------------------------------
 
-    Camera* camera = nullptr;
+    // the one in use, owned by the node tree like every camera
+    AbstractCamera* camera = nullptr;
 
 public:
     Scene();
@@ -49,8 +50,10 @@ public:
     // camera
     // ------------------------------------------------
 
-    void setCamera(Camera* camera);
-    Camera* getCamera() const;
+    // throws if the camera is not a node of this scene, nullptr for none
+    // goes back to nullptr when the camera leaves the scene or is deleted
+    void setCamera(AbstractCamera* camera);
+    AbstractCamera* getCamera() const;
 
     // ------------------------------------------------
     // node management
@@ -78,14 +81,14 @@ public:
     // rendering
     // ------------------------------------------------
 
-    // seen through the active camera
+    // seen through the camera in use, throws without one
     void draw(const Viewport& viewport) const;
 
     // ------------------------------------------------
     // updating
     // ------------------------------------------------
     
-    // the viewport places the mouse in the world
+    // the viewport places the mouse in the world, buttons are left out without a camera
     void update(float dt, Mouse& mouse, const Viewport& viewport);
 
 private:

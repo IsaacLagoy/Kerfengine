@@ -1,5 +1,5 @@
 #include <kerf/input/Mouse.h>
-#include <kerf/render/camera/Camera.h>
+#include <kerf/node/camera/AbstractCamera.h>
 
 
 namespace kerf {
@@ -120,7 +120,7 @@ void Mouse::applyCursor(CursorMode mode) {
     appliedCursorMode = mode;
 }
 
-glm::vec2 Mouse::mouseWorld(const Camera& camera, const Viewport& viewport) {
+glm::vec2 Mouse::mouseWorld(const AbstractCamera& camera, const Viewport& viewport) {
     const double mx = static_cast<double>(position.x);
     const double my = static_cast<double>(position.y);
 

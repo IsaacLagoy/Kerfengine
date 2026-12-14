@@ -1,15 +1,16 @@
 # Perspective and ray picking
 
-`Camera` holds a `Projection`, either an `OrthographicProjection` or a `PerspectiveProjection`. Buttons do not use rays yet: `Camera::screenToWorld` maps the mouse to one point on the z = 0 plane. With an orthographic camera that is exact as long as the node under the mouse is not tilted out of the xy plane. With a perspective camera it is only exact on layer 0.
+`AbstractCamera` holds a `Projection`, either an `OrthographicProjection` or a `PerspectiveProjection`. Buttons do not use rays yet: `AbstractCamera::screenToWorld` maps the mouse to one point on the z = 0 plane. With an orthographic camera that is exact as long as neither the camera nor the node under the mouse is tilted out of the xy plane. With a perspective or tilted camera it is only exact on layer 0.
 
 ## Projection (implemented)
 
-- Each `Projection` subclass builds its matrix from a `Viewport`. `Camera` stays one class outside the node tree, owns a copy of its projection and does not know which kind it is.
+- Each `Projection` subclass builds its matrix from a `Viewport`. `AbstractCamera` owns a copy of its projection and does not know which kind it is. `Camera2d` and `Camera3d` add the node that places it.
 - The field of view covers the side the viewport keeps, like zoom does. Both projections then react the same when the window changes shape.
 - A camera at `z = 1 / (zoom * tan(fov / 2))` frames the z = 0 plane like an orthographic camera with that zoom, see `Projection::getFramingZ`.
 - Layers are real distances under perspective, so keep the steps small.
 - Post shaders that turn depth back into layers with `uNear` and `uFar` assume an orthographic projection. `uInvProjection` works for both if the result is divided by w.
-- The camera has no rotation yet. `Camera::screenToWorld` then needs to handle rays parallel to the z = 0 plane.
+- The view uses the world position of the camera and the rotations of it and its parents. Scale is left out, so a scaled or mirrored parent does not zoom or flip the image.
+- `AbstractCamera::screenToWorld` is infinite for rays parallel to the z = 0 plane, which a turned camera can have. `Scene::update` then treats the mouse as away.
 
 ### One formula for both (not implemented)
 
@@ -34,17 +35,18 @@ w(f) = 1 - k(d - f)
 
 Under perspective a pixel is a line through the world, so each button has to be tested on its own plane.
 
-1. `Camera::screenToRay(viewport, screen)` gives that line for both projections. This part exists.
+1. `AbstractCamera::screenToRay(viewport, screen)` gives that line for both projections. This part exists.
 2. `updateButton` takes the `Ray` instead of a `vec2`. Overrides that only forward it just change the type.
 3. A `Node2d` helper intersects the ray with the node's plane: the point is the world position, the normal is the world z axis. It returns nothing if the ray is parallel to the plane or the hit is behind the origin.
 4. `Button` passes the hit through `pointToLocalSpace(vec3)` and tests the collider with x and y.
 5. `Drag` keeps its grab offset on that plane, converts the target to parent space, and sets only x and y so its layer does not drift.
 6. `DropAccordion` finds slots from the hit on its own plane. Its layout works in world xy, so tilted accordions need more than this.
 
-`Camera::screenToWorld` and `Mouse::mouseWorld` can stay as the z = 0 plane version, for things like a custom cursor. `Scene::update` no longer has to switch all buttons off when that plane is out of view.
+`AbstractCamera::screenToWorld` and `Mouse::mouseWorld` can stay as the z = 0 plane version, for things like a custom cursor. `Scene::update` no longer has to switch all buttons off when that plane is out of view.
 
 Buttons do not block each other today. Once nodes can overlap in 3D, sort the hits by distance and give the nearest one the click.
 
 ### Tests
 
 - hover and drag land correctly on a layered and a tilted button under perspective
+- the same with a tilted camera

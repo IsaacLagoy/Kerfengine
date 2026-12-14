@@ -28,6 +28,13 @@ Button* makeButton(const glm::vec2& position)
     });
 }
 
+void addCamera(Scene& scene)
+{
+    Camera2d* camera = new Camera2d(OrthographicProjection(1.0f));
+    scene.addNode(camera);
+    scene.setCamera(camera);
+}
+
 // world position, rotation and scale should rebuild the model matrix
 void checkWorldMatchesMatrix(const Node3d& node)
 {
@@ -45,7 +52,6 @@ public:
 
 TEST_CASE("node tree")
 {
-    Camera camera(OrthographicProjection{1.0f});
     const Viewport viewport(glm::ivec2(800, 600), Viewport::KeepDim::Width);
     Mouse mouse(nullptr);
 
@@ -76,7 +82,7 @@ TEST_CASE("node tree")
     SUBCASE("a scene picks up and lets go of a whole branch")
     {
         Scene scene;
-        scene.setCamera(&camera);
+        addCamera(scene);
 
         Node3d* wrapper = new Node3d();
         MovingButton* mover = new MovingButton();
@@ -123,7 +129,7 @@ TEST_CASE("node tree")
     SUBCASE("removeFromParent moves a branch to the scene root")
     {
         Scene scene;
-        scene.setCamera(&camera);
+        addCamera(scene);
 
         Node3d* wrapper = new Node3d();
         MovingButton* mover = new MovingButton();
@@ -153,7 +159,7 @@ TEST_CASE("node tree")
     SUBCASE("moving between parents keeps children")
     {
         Scene scene;
-        scene.setCamera(&camera);
+        addCamera(scene);
 
         Node3d* a = new Node3d();
         Node3d* b = new Node3d();
@@ -184,8 +190,8 @@ TEST_CASE("node tree")
     {
         Scene sceneA;
         Scene sceneB;
-        sceneA.setCamera(&camera);
-        sceneB.setCamera(&camera);
+        addCamera(sceneA);
+        addCamera(sceneB);
 
         Node3d* fromA = new Node3d();
         MovingButton* mover = new MovingButton();
@@ -219,7 +225,7 @@ TEST_CASE("node tree")
     SUBCASE("deleting a branch leaves its siblings")
     {
         Scene scene;
-        scene.setCamera(&camera);
+        addCamera(scene);
 
         Node3d* parent = new Node3d();
         Node3d* siblingKeep = new Node3d();

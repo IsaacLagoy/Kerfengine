@@ -123,6 +123,10 @@ set(KERF_SOURCES
     src/input/Keyboard.cpp
     src/input/Mouse.cpp
     src/node/Button.cpp
+    src/node/camera/AbstractCamera.cpp
+    src/node/camera/Camera2d.cpp
+    src/node/camera/Camera3d.cpp
+    src/node/camera/Projection.cpp
     src/node/Drag.cpp
     src/node/drop/AccordionLayout.cpp
     src/node/drop/Drop.cpp
@@ -143,8 +147,6 @@ set(KERF_SOURCES
     src/render/pipeline/Target.cpp
     src/render/pipeline/TargetSize.cpp
     src/render/pipeline/RenderPasses.cpp
-    src/render/camera/Camera.cpp
-    src/render/camera/Projection.cpp
     src/render/material/AbstractModel.cpp
     src/render/material/Material.cpp
     src/render/shared/Viewport.cpp

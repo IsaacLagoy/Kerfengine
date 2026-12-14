@@ -112,7 +112,8 @@ TEST_CASE("scene dump")
     app.mouse.moveTo(glm::vec2(0.5f, 0.0f));
     app.mouse.press();
     CHECK(app.dump() ==
-        "scene: 3 nodes, 2 buttons, dragging Drag \"card\"\n"
+        "scene: 4 nodes, 2 buttons, dragging Drag \"card\"\n"
+        "  Camera2d  pos (0.000, 0.000)  layer 0.000  [in use]\n"
         "  Node2d \"hand\"  pos (0.500, 0.000)  layer 1.000  px (600, 300)\n"
         "    Drag \"card\"  pos (0.500, 0.000)  layer 1.500  scale (0.100, 0.200, 1.000)  turn 90.000deg  px (600, 300)"
         "  color (1.000, 0.000, 0.000, 1.000)  [hovered]  [down]\n"

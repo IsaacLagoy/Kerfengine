@@ -17,6 +17,10 @@
 
 // nodes
 #include <kerf/node/Button.h>
+#include <kerf/node/camera/AbstractCamera.h>
+#include <kerf/node/camera/Camera2d.h>
+#include <kerf/node/camera/Camera3d.h>
+#include <kerf/node/camera/Projection.h>
 #include <kerf/node/Drag.h>
 #include <kerf/node/drop/DropBase.h>
 #include <kerf/node/drop/Drop.h>
@@ -37,8 +41,6 @@
 
 // render
 #include <kerf/render/buffer/FrameBuffer.h>
-#include <kerf/render/camera/Camera.h>
-#include <kerf/render/camera/Projection.h>
 // don't add context
 #include <kerf/render/material/Material.h>
 #include <kerf/render/pipeline/Format.h>
