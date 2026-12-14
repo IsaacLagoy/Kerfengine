@@ -8,9 +8,14 @@ Camera2d::Camera2d(const Projection& projection) :
     AbstractCamera(*this, projection)
 {}
 
-Camera2d::Camera2d(const Params& params, const Projection& projection) :
-    Node2d(params),
-    AbstractCamera(*this, projection)
+Camera2d::Camera2d(const Params& params) :
+    Node2d({
+        .position = params.position,
+        .radians = params.radians,
+        .scale = params.scale,
+        .layer = params.layer,
+    }),
+    AbstractCamera(*this, params.projection)
 {}
 
 void Camera2d::exitScene(Scene* scene)

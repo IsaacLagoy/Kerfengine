@@ -291,17 +291,26 @@ TEST_CASE("a captured cursor stays in the window")
     app.mouse.moveTo(glm::vec2(0.0f));
     CHECK(mouse.getPosition() == near(glm::vec2(200.0f, 100.0f), 0.01f));
 
-    Engine::setCursor(CursorMode::Captured);
+    Engine::setCursor(Mouse::CursorMode::Captured);
     app.step();
     app.mouse.moveTo(glm::vec2(5.0f, 0.0f));
     CHECK(mouse.getVirtual());
     CHECK(mouse.getPosition() == near(glm::vec2(400.0f, 100.0f), 0.01f));
 
     // the real cursor is put where the virtual one was
-    Engine::setCursor(CursorMode::Normal);
+    Engine::setCursor(Mouse::CursorMode::Normal);
     app.step();
     CHECK(!mouse.getVirtual());
     CHECK(mouse.getPosition() == near(glm::vec2(400.0f, 100.0f), 0.01f));
+}
+
+TEST_CASE("an invalid cursor mode is rejected")
+{
+    Mouse mouse(nullptr);
+    mouse.applyCursor(Mouse::CursorMode::Captured);
+    CHECK_THROWS_AS(mouse.applyCursor(Mouse::CursorMode::Invalid), std::runtime_error);
+    CHECK(mouse.getAppliedCursor() == Mouse::CursorMode::Captured);
+    CHECK(mouse.getVirtual());
 }
 
 TEST_CASE("sounds follow the simulated time")

@@ -85,13 +85,15 @@ void describe(std::ostream& out, const Node3d& node, const AbstractCamera* camer
     }
     else if (camera && viewport)
     {
-        const glm::vec2 screen = camera->worldToScreen(*viewport, position);
-        if (glm::any(glm::isinf(screen)))
+        // only perspective gives points a w that is not 1
+        const glm::mat4 viewProjection = camera->getProjection().getMatrix(*viewport) * camera->getView();
+        if ((viewProjection * glm::vec4(position, 1.0f)).w <= 0.0f)
         {
             out << "  [behind camera]";
         }
         else
         {
+            const glm::vec2 screen = camera->worldToScreen(*viewport, position);
             out << "  px (" << std::lround(screen.x) << ", " << std::lround(screen.y) << ")";
         }
     }

@@ -35,7 +35,7 @@ w(f) = 1 - k(d - f)
 
 Under perspective a pixel is a line through the world, so each button has to be tested on its own plane.
 
-1. `AbstractCamera::screenToRay(viewport, screen)` gives that line for both projections. This part exists.
+1. `AbstractCamera::screenToRay(viewport, screen)` gives that line for both projections, and `Mouse::mouseRay` gives it for the mouse. This part exists.
 2. `updateButton` takes the `Ray` instead of a `vec2`. Overrides that only forward it just change the type.
 3. A `Node2d` helper intersects the ray with the node's plane: the point is the world position, the normal is the world z axis. It returns nothing if the ray is parallel to the plane or the hit is behind the origin.
 4. `Button` passes the hit through `pointToLocalSpace(vec3)` and tests the collider with x and y.

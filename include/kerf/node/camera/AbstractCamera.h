@@ -2,9 +2,7 @@
 
 #include <kerf/node/camera/Projection.h>
 #include <kerf/shared/Structs.h>
-
 #include <glm/glm.hpp>
-
 #include <map>
 #include <memory>
 #include <string>
@@ -20,12 +18,8 @@ class Viewport;
 /**
  * @brief Where a scene is seen from and how much of it
  *
- * shared by Camera2d and Camera3d, which add the node that places it
- * looks along the -z of its node and follows its parents
+ * looks along the -z of its node
  * scale does not change what it sees, zooming is up to the projection
- * leaving the scene or being deleted also clears it as the scene's camera
- * knows nothing about the window or the image it is drawn to
- * functions that need those take the viewport of the view they are for
  */
 class AbstractCamera {
 private:
@@ -36,6 +30,10 @@ private:
     std::unique_ptr<Projection> projection;
 
 public:
+    // --------------------------------------------
+    // Rule of 5
+    // --------------------------------------------
+
     virtual ~AbstractCamera();
 
     AbstractCamera(const AbstractCamera& other) = delete;
@@ -43,17 +41,26 @@ public:
     AbstractCamera& operator=(const AbstractCamera& other) = delete;
     AbstractCamera& operator=(AbstractCamera&& other) = delete;
 
-    // copies it and keeps the position, see Projection::getFramingZ when switching to perspective
-    void setProjection(const Projection& projection);
+    // ------------------------------------------------
+    // Getters
+    // ------------------------------------------------
 
+    // matrices
     const Projection& getProjection() const;
+
+    // world to camera
+    glm::mat4 getView() const;
 
     // for moving a camera that is only known as abstract, like Scene::getCamera
     Node3d& getNode();
     const Node3d& getNode() const;
 
-    // world to camera, only uses the position and the turns of the node and its parents
-    glm::mat4 getView() const;
+    // ------------------------------------------------
+    // Setters
+    // ------------------------------------------------
+
+    // copies it and keeps the position, see Projection::getFramingZ when switching to perspective
+    void setProjection(const Projection& projection);
 
     // ------------------------------------------------
     // conversions, screen positions are framebuffer pixels with a top-left origin
@@ -65,7 +72,12 @@ public:
     // on the z = 0 plane, infinite if the camera looks along it or a perspective camera does not see it there
     glm::vec2 screenToWorld(const Viewport& viewport, const glm::vec2& screen) const;
 
-    // infinite if the point is behind a perspective camera
+    // the point under the pixel at a distance in front of the camera, measured straight ahead and not along the ray
+    // infinite if a perspective camera is given a distance that is not in front of it
+    glm::vec3 screenToWorld3d(const Viewport& viewport, const glm::vec2& screen, float distance) const;
+
+    // points behind the camera work too, perspective flips them to the opposite side of the image center
+    // infinite if the point is level with a perspective camera, neither in front nor behind
     glm::vec2 worldToScreen(const Viewport& viewport, const glm::vec3& world) const;
 
     // on the z = 0 plane

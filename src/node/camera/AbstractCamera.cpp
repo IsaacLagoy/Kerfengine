@@ -83,10 +83,26 @@ glm::vec2 AbstractCamera::screenToWorld(const Viewport& viewport, const glm::vec
     return ndcToWorld(viewport, viewport.screenToNdc(screen));
 }
 
+glm::vec3 AbstractCamera::screenToWorld3d(const Viewport& viewport, const glm::vec2& screen, float distance) const
+{
+    // everything at this distance shares the same clip z and w
+    const glm::mat4 matrix = projection->getMatrix(viewport);
+    const glm::vec4 ahead = matrix * glm::vec4(0.0f, 0.0f, -distance, 1.0f);
+    if (ahead.w <= 0.0f)
+    {
+        return glm::vec3(INFINITY_FLOAT);
+    }
+
+    // only x and y are unprojected, z is already known and would lose precision far away
+    const glm::vec2 ndc = viewport.screenToNdc(screen);
+    const glm::vec2 side(glm::inverse(matrix) * glm::vec4(ndc * ahead.w, ahead.z, ahead.w));
+    return glm::vec3(glm::inverse(getView()) * glm::vec4(side, -distance, 1.0f));
+}
+
 glm::vec2 AbstractCamera::worldToScreen(const Viewport& viewport, const glm::vec3& world) const
 {
     const glm::vec4 clip = worldToClip(viewport, world);
-    if (clip.w <= 0.0f)
+    if (clip.w == 0.0f)
     {
         return glm::vec2(INFINITY_FLOAT);
     }

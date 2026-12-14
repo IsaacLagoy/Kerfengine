@@ -8,9 +8,13 @@ Camera3d::Camera3d(const Projection& projection) :
     AbstractCamera(*this, projection)
 {}
 
-Camera3d::Camera3d(const Params& params, const Projection& projection) :
-    Node3d(params),
-    AbstractCamera(*this, projection)
+Camera3d::Camera3d(const Params& params) :
+    Node3d({
+        .position = params.position,
+        .rotation = params.rotation,
+        .scale = params.scale,
+    }),
+    AbstractCamera(*this, params.projection)
 {}
 
 void Camera3d::exitScene(Scene* scene)

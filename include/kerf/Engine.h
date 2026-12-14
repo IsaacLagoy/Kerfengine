@@ -51,7 +51,7 @@ private:
     // what a window would show, only set when headless
     Target screen;
 
-    static CursorMode cursorMode;
+    static Mouse::CursorMode cursorMode;
 
 public:
     Engine(int width, int height);
@@ -94,8 +94,8 @@ public:
     bool shouldClose() const;
     void close() const;
 
-    static void setCursor(CursorMode mode);
-    static CursorMode getCursor();
+    static void setCursor(Mouse::CursorMode mode);
+    static Mouse::CursorMode getCursor();
 
 private:
     void framebufferSize(int& width, int& height) const;

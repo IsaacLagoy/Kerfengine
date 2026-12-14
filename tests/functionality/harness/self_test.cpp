@@ -119,3 +119,20 @@ TEST_CASE("scene dump")
         "  color (1.000, 0.000, 0.000, 1.000)  [hovered]  [down]\n"
         "  Button  pos (-1.000, 0.750)  layer 0.000  px (0, 0)  color (1.000, 1.000, 1.000, 1.000)  [no mesh]  [no collider]\n");
 }
+
+TEST_CASE("scene dump marks what is behind a perspective camera")
+{
+    TestApp app;
+    app.scene.addNode(new Node2d({ .layer = 5.0f }));
+    app.step();
+    CHECK(app.dump().find("[behind camera]") == std::string::npos);
+
+    app.camera.setProjection(PerspectiveProjection(glm::radians(60.0f)));
+    app.camera.setLayer(2.0f);
+    app.step();
+    CHECK(app.dump().find("[behind camera]") != std::string::npos);
+
+    app.camera.setLayer(8.0f);
+    app.step();
+    CHECK(app.dump().find("[behind camera]") == std::string::npos);
+}

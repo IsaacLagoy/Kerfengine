@@ -11,11 +11,22 @@ namespace kerf {
  */
 class Camera3d : public Node3d, public AbstractCamera {
 public:
+    struct Params {
+        // node 3d params
+        glm::vec3 position = glm::vec3(0.0f);
+        glm::quat rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+        glm::vec3 scale = glm::vec3(1.0f);
+
+        // required, only referenced here and copied by the camera
+        const Projection& projection;
+    };
+
+public:
     // starts at the z that frames layer 0 like zoom 1
     explicit Camera3d(const Projection& projection);
 
     // placed exactly as given, see Projection::getFramingZ for the z of a perspective camera
-    Camera3d(const Params& params, const Projection& projection);
+    explicit Camera3d(const Params& params);
 
     virtual ~Camera3d() = default;
 

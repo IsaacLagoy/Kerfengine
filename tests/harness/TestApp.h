@@ -38,7 +38,7 @@ class TestMouse {
 
 private:
     TestApp& app;
-    MouseState state;
+    Mouse::State state;
 
 public:
     void moveTo(const glm::vec2& world, int frames = 1);

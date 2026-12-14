@@ -1,5 +1,6 @@
 #pragma once
 
+#include <kerf/shared/Structs.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 
@@ -10,26 +11,28 @@ namespace kerf {
 class AbstractCamera;
 class Viewport;
 
-enum class CursorMode { 
-    Normal, 
-    Hidden, 
-    Captured, // also hides and manually moves to center bc mac L
-    Locked // use for 3d
-};
-
-// position in window coordinates and held buttons, before any edge detection
-struct MouseState {
-    glm::vec2 position = glm::vec2(0.0f);
-    bool left = false;
-    bool right = false;
-    bool middle = false;
-};
-
 class Mouse {
+public:
+    enum class CursorMode { 
+        Invalid,
+        Normal, 
+        Hidden, 
+        Captured, // also hides and manually moves to center bc mac L
+        Locked // use for 3d
+    };
+
+    // position in window coordinates and held buttons, before any edge detection
+    struct State {
+        glm::vec2 position = glm::vec2(0.0f);
+        bool left = false;
+        bool right = false;
+        bool middle = false;
+    };
+
 private:
     GLFWwindow* window; // non-owning pointer to the window, nullptr reads the simulated state instead
 
-    MouseState simulated;
+    State simulated;
     glm::ivec2 simulatedWindowSize = glm::ivec2(0);
 
     bool leftMouseUp = false;
@@ -63,7 +66,7 @@ public:
     void update();
 
     // takes effect on the next update, only used without a window
-    void simulate(const MouseState& state);
+    void simulate(const State& state);
     void setSimulatedWindowSize(const glm::ivec2& size);
 
     // sets the window cursor mode
@@ -74,8 +77,17 @@ public:
     // position
     glm::vec2 getPosition() const { return position; }
 
-    // see AbstractCamera::screenToWorld
-    glm::vec2 mouseWorld(const AbstractCamera& camera, const Viewport& viewport);
+    // in framebuffer pixels, which the conversions of the camera take
+    glm::vec2 getScreenPosition() const;
+
+    // see AbstractCamera::screenToWorld, also infinite while the window has no size
+    glm::vec2 mouseWorld(const AbstractCamera& camera, const Viewport& viewport) const;
+
+    // see AbstractCamera::screenToWorld3d, also infinite while the window has no size
+    glm::vec3 mouseWorld(const AbstractCamera& camera, const Viewport& viewport, float distance) const;
+
+    // see AbstractCamera::screenToRay
+    Ray mouseRay(const AbstractCamera& camera, const Viewport& viewport) const;
 
     // button
     bool getLeftDown() const { return leftMouseDown; }
@@ -91,7 +103,7 @@ public:
     bool getMiddleUp() const { return middleMouseUp; }
 
 private:
-    MouseState readState() const;
+    State readState() const;
     glm::ivec2 getWindowSize() const;
     glm::ivec2 getFramebufferSize() const;
     glm::vec2 clampToWindow(const glm::vec2& point) const;

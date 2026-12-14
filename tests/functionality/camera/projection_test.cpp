@@ -27,7 +27,8 @@ Model2d* makeSquare(const glm::vec2& position, float size, float layer, const gl
     });
 }
 
-bool isInfinite(const glm::vec2& point)
+template <glm::length_t L>
+bool isInfinite(const glm::vec<L, float>& point)
 {
     return glm::all(glm::isinf(point));
 }
@@ -157,6 +158,134 @@ TEST_CASE("rays pass through what is under the pixel")
     }
 }
 
+TEST_CASE("the screen reaches any distance in front of the camera")
+{
+    // an image with bars above and below
+    Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
+    viewport.setScreenRect(glm::vec4(0.0f, 100.0f, 800.0f, 400.0f));
+
+    const glm::vec3 position(1.0f, -0.5f, 4.0f);
+    const glm::quat tilt = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 0.5f)));
+    const glm::quat sideways = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+
+    const OrthographicProjection orthographic(0.5f);
+    const PerspectiveProjection perspective(FOV);
+    const PerspectiveProjection distant(FOV, 0.01f, 1e7f);
+    int index = 0;
+    for (const Projection* projection : std::initializer_list<const Projection*>{ &orthographic, &perspective, &distant })
+    {
+        ++index;
+        CAPTURE(index);
+
+        for (const glm::quat& rotation : { glm::quat(1.0f, 0.0f, 0.0f, 0.0f), tilt, sideways })
+        {
+            const Camera3d camera({ .position = position, .rotation = rotation, .projection = *projection });
+            const glm::vec3 forward = rotation * glm::vec3(0.0f, 0.0f, -1.0f);
+
+            for (float distance : { 0.5f, 3.0f, 200.0f })
+            {
+                CAPTURE(distance);
+                const float tolerance = 1e-4f * glm::max(distance, 10.0f);
+
+                // straight ahead in the middle of the image
+                CHECK(camera.screenToWorld3d(viewport, glm::vec2(400.0f, 300.0f), distance) == near(position + forward * distance, tolerance));
+
+                for (const glm::vec2& screen : { glm::vec2(0.0f, 100.0f), glm::vec2(123.0f, 456.0f), glm::vec2(800.0f, 500.0f) })
+                {
+                    const glm::vec3 point = camera.screenToWorld3d(viewport, screen, distance);
+                    CHECK(glm::dot(point - position, forward) == near(distance, tolerance));
+                    CHECK(camera.worldToScreen(viewport, point) == near(screen, 5e-2f));
+
+                    // the ray of the same pixel goes through it
+                    const Ray ray = camera.screenToRay(viewport, screen);
+                    CHECK(ray.origin + ray.direction * glm::dot(point - ray.origin, ray.direction) == near(point, tolerance));
+                }
+            }
+        }
+
+        // agrees with the z = 0 plane when it is straight ahead
+        const Camera3d straight({ .position = position, .projection = *projection });
+        const glm::vec2 screen(123.0f, 456.0f);
+        CHECK(glm::vec2(straight.screenToWorld3d(viewport, screen, position.z)) == near(straight.screenToWorld(viewport, screen), 1e-3f));
+    }
+}
+
+TEST_CASE("the mouse gives a ray")
+{
+    const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
+    const glm::vec2 screen(600.0f, 100.0f);
+    Mouse mouse(nullptr);
+    mouse.setSimulatedWindowSize(viewport.getSize());
+    mouse.simulate({ .position = screen });
+    mouse.update();
+    CHECK(mouse.getScreenPosition() == near(screen));
+
+    const OrthographicProjection orthographic(0.5f);
+    const PerspectiveProjection perspective(FOV);
+    for (const Projection* projection : std::initializer_list<const Projection*>{ &orthographic, &perspective })
+    {
+        const glm::quat tilt = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 0.5f)));
+        const Camera3d camera({ .position = glm::vec3(1.0f, -0.5f, 4.0f), .rotation = tilt, .projection = *projection });
+
+        const Ray ray = mouse.mouseRay(camera, viewport);
+        const glm::vec3 point = camera.screenToWorld3d(viewport, screen, 3.0f);
+        const float distance = glm::dot(point - ray.origin, ray.direction);
+        CHECK(distance > 0.0f);
+        CHECK(ray.origin + ray.direction * distance == near(point, 1e-3f));
+    }
+}
+
+TEST_CASE("the mouse reaches any distance in front of the camera")
+{
+    const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
+    const glm::vec2 screen(600.0f, 100.0f);
+    Mouse mouse(nullptr);
+    mouse.setSimulatedWindowSize(viewport.getSize());
+    mouse.simulate({ .position = screen });
+    mouse.update();
+
+    const glm::vec3 position(1.0f, -0.5f, 4.0f);
+    const glm::quat tilt = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 0.5f)));
+    const Camera3d orthographic({ .position = position, .rotation = tilt, .projection = OrthographicProjection(0.5f) });
+    const Camera3d perspective({ .position = position, .rotation = tilt, .projection = PerspectiveProjection(FOV) });
+    for (const Camera3d* camera : { &orthographic, &perspective })
+    {
+        for (float distance : { 0.5f, 3.0f, 200.0f })
+        {
+            CAPTURE(distance);
+            const glm::vec3 point = mouse.mouseWorld3d(*camera, viewport, distance);
+            CHECK(point == camera->screenToWorld3d(viewport, screen, distance));
+            CHECK(camera->worldToScreen(viewport, point) == near(screen, 5e-2f));
+        }
+    }
+    CHECK(isInfinite(mouse.mouseWorld3d(perspective, viewport, -2.0f)));
+}
+
+TEST_CASE("the mouse is nowhere while the window has no size")
+{
+    TestApp app({ .size = glm::ivec2(400, 200) });
+    Drag* drag = new Drag({ .collider = Collider2D::box(0.2f, 0.2f) });
+    app.scene.addNode(drag);
+    app.mouse.moveTo(glm::vec2(0.0f));
+    CHECK(drag->getIsHovered());
+
+    Mouse& mouse = app.engine.getMouse();
+    for (const glm::ivec2& size : { glm::ivec2(0), glm::ivec2(400, 0), glm::ivec2(0, 200) })
+    {
+        CAPTURE(size);
+        mouse.setSimulatedWindowSize(size);
+        app.step();
+        CHECK(isInfinite(mouse.mouseWorld(app.camera, app.engine.getViewport())));
+        CHECK(isInfinite(mouse.mouseWorld3d(app.camera, app.engine.getViewport(), 1.0f)));
+        CHECK(!drag->getIsHovered());
+    }
+
+    // back where it was once the window has a size again
+    mouse.setSimulatedWindowSize(glm::ivec2(400, 200));
+    app.step();
+    CHECK(drag->getIsHovered());
+}
+
 TEST_CASE("only perspective has a behind")
 {
     const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
@@ -167,9 +296,13 @@ TEST_CASE("only perspective has a behind")
     {
         perspective.setZ(z);
         CHECK(isInfinite(perspective.screenToWorld(viewport, screen)));
-        CHECK(isInfinite(perspective.worldToScreen(viewport, glm::vec2(0.1f, 0.2f))));
+        CHECK(isInfinite(perspective.worldToScreen(viewport, glm::vec3(0.1f, 0.2f, z))));
         CHECK(isInfinite(perspective.getWindowCorners(viewport).at("topLeft")));
         CHECK(!isInfinite(perspective.worldToScreen(viewport, glm::vec3(0.1f, 0.2f, z - 1.0f))));
+    }
+    for (float distance : { 0.0f, -2.0f })
+    {
+        CHECK(isInfinite(perspective.screenToWorld3d(viewport, screen, distance)));
     }
 
     // layer 0 is outside of this clip range, but the mouse still lines up with every layer
@@ -179,6 +312,33 @@ TEST_CASE("only perspective has a behind")
         orthographic.setZ(z);
         CHECK(orthographic.screenToWorld(viewport, screen) == near(glm::vec2(0.5f, 0.25f)));
         CHECK(orthographic.worldToScreen(viewport, glm::vec3(0.5f, 0.25f, 7.0f)) == near(screen, 1e-3f));
+        CHECK(orthographic.screenToWorld3d(viewport, screen, -2.0f) == near(glm::vec3(0.5f, 0.25f, z + 2.0f)));
+    }
+}
+
+TEST_CASE("points behind the camera have a place on the screen")
+{
+    const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
+    const glm::vec3 position(1.0f, -0.5f, 4.0f);
+    const glm::quat tilt = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 0.5f)));
+
+    for (const glm::quat& rotation : { glm::quat(1.0f, 0.0f, 0.0f, 0.0f), tilt })
+    {
+        const Camera3d orthographic({ .position = position, .rotation = rotation, .projection = OrthographicProjection(0.5f) });
+        const Camera3d perspective({ .position = position, .rotation = rotation, .projection = PerspectiveProjection(FOV) });
+
+        for (const glm::vec3& offset : { glm::vec3(0.0f, 0.0f, 2.0f), glm::vec3(0.4f, -0.3f, 0.5f), glm::vec3(-3.0f, 1.0f, 20.0f) })
+        {
+            const glm::vec3 behind = position + rotation * offset;
+
+            // the distance does not matter to orthographic
+            const glm::vec3 ahead = position + rotation * glm::vec3(offset.x, offset.y, -offset.z);
+            CHECK(orthographic.worldToScreen(viewport, behind) == near(orthographic.worldToScreen(viewport, ahead), 1e-2f));
+
+            // the line through a perspective camera comes out on the opposite side
+            CHECK(perspective.worldToScreen(viewport, behind) == near(perspective.worldToScreen(viewport, position - rotation * offset), 1e-2f));
+            CHECK(perspective.worldToScreen(viewport, behind) == near(glm::vec2(800.0f, 400.0f) - perspective.worldToScreen(viewport, ahead), 1e-2f));
+        }
     }
 }
 

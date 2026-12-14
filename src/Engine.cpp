@@ -46,7 +46,7 @@ void runPass(AbstractContext& context, bool headless, const char* name, Pass&& p
 
 } // namespace
 
-CursorMode Engine::cursorMode = CursorMode::Normal;
+Mouse::CursorMode Engine::cursorMode = Mouse::CursorMode::Normal;
 
 Engine::Engine(int width, int height) : Engine(width, height, Params{}) {}
 
@@ -88,12 +88,12 @@ Engine::~Engine()
     SoundServer::shutdown();
 }
 
-void Engine::setCursor(CursorMode mode)
+void Engine::setCursor(Mouse::CursorMode mode)
 {
     cursorMode = mode;
 }
 
-CursorMode Engine::getCursor()
+Mouse::CursorMode Engine::getCursor()
 {
     return cursorMode;
 }

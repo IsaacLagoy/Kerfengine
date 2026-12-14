@@ -19,6 +19,11 @@ static_assert(std::has_virtual_destructor_v<AbstractCamera>);
 // nothing turns into a camera silently
 static_assert(!std::is_convertible_v<const OrthographicProjection&, Camera2d>);
 static_assert(!std::is_convertible_v<const OrthographicProjection&, Camera3d>);
+static_assert(!std::is_convertible_v<const Camera2d::Params&, Camera2d>);
+static_assert(!std::is_convertible_v<const Camera3d::Params&, Camera3d>);
+
+// leaving out the projection does not compile
+static_assert(!std::is_default_constructible_v<Camera2d::Params> && !std::is_default_constructible_v<Camera3d::Params>);
 
 namespace {
 
@@ -61,15 +66,52 @@ TEST_CASE_TEMPLATE("cameras start where they frame layer 0 or where they are tol
 
     // the node is the camera itself
     CHECK(&framed.getNode() == &framed);
-    const T placed(typename T::Params{}, projection);
+    const T placed({ .projection = projection });
     CHECK(placed.getPosition() == glm::vec3(0.0f));
+    CHECK(placed.getScale() == glm::vec3(1.0f));
+    CHECK(placed.getRotation() == glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
     CHECK(dynamic_cast<const PerspectiveProjection*>(&placed.getProjection()));
+}
+
+TEST_CASE("camera params set every field")
+{
+    const Camera2d flat({
+        .position = glm::vec2(1.0f, 2.0f),
+        .radians = 0.5f,
+        .scale = glm::vec2(3.0f, 4.0f),
+        .layer = 5.0f,
+        .projection = OrthographicProjection(0.5f, -2.0f, 7.0f),
+    });
+    CHECK(flat.getPosition() == glm::vec3(1.0f, 2.0f, 5.0f));
+    CHECK(flat.getRadians() == near(0.5f));
+    CHECK(flat.getScale() == glm::vec3(3.0f, 4.0f, 1.0f));
+
+    // the camera has its own copy, the one in the params is gone
+    CHECK(dynamic_cast<const OrthographicProjection*>(&flat.getProjection()));
+    CHECK(flat.getProjection().getNear() == -2.0f);
+    CHECK(flat.getProjection().getFar() == 7.0f);
+
+    const glm::quat tilt = glm::angleAxis(0.5f, X_AXIS);
+    const PerspectiveProjection projection(FOV, 0.5f, 9.0f);
+    const Camera3d::Params params{
+        .position = glm::vec3(1.0f, 2.0f, 3.0f),
+        .rotation = tilt,
+        .scale = glm::vec3(4.0f, 5.0f, 6.0f),
+        .projection = projection,
+    };
+    const Camera3d free(params);
+    CHECK(free.getPosition() == params.position);
+    CHECK(free.getRotation() == tilt);
+    CHECK(free.getScale() == params.scale);
+    CHECK(&free.getProjection() != &projection);
+    CHECK(free.getProjection().getNear() == 0.5f);
+    CHECK(free.getProjection().getFar() == 9.0f);
 }
 
 TEST_CASE("a 2d camera moves, rolls and changes layers")
 {
     const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
-    Camera2d camera({ .position = glm::vec2(1.0f, 2.0f), .radians = glm::half_pi<float>(), .layer = 3.0f }, OrthographicProjection(1.0f));
+    Camera2d camera({ .position = glm::vec2(1.0f, 2.0f), .radians = glm::half_pi<float>(), .layer = 3.0f, .projection = OrthographicProjection(1.0f) });
     CHECK(camera.getPosition() == glm::vec3(1.0f, 2.0f, 3.0f));
 
     // rolled to the left, so what is above it shows up on the right
@@ -96,11 +138,13 @@ TEST_CASE("a 3d camera is placed and turned")
 {
     // looks along +x
     const glm::quat turn = glm::angleAxis(glm::radians(-90.0f), Y_AXIS);
-    const Camera3d camera({ .position = glm::vec3(1.0f, 2.0f, 3.0f), .rotation = turn }, PerspectiveProjection(FOV));
+    const Camera3d camera({ .position = glm::vec3(1.0f, 2.0f, 3.0f), .rotation = turn, .projection = PerspectiveProjection(FOV) });
     const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
     CHECK(camera.screenToRay(viewport, glm::vec2(400.0f, 200.0f)).direction == near(X_AXIS));
     CHECK(camera.worldToScreen(viewport, glm::vec3(5.0f, 2.0f, 3.0f)) == near(glm::vec2(400.0f, 200.0f), 1e-2f));
-    CHECK(isInfinite(camera.worldToScreen(viewport, glm::vec3(-5.0f, 2.0f, 3.0f))));
+
+    // straight behind is also in the middle
+    CHECK(camera.worldToScreen(viewport, glm::vec3(-5.0f, 2.0f, 3.0f)) == near(glm::vec2(400.0f, 200.0f), 1e-2f));
 }
 
 TEST_CASE_TEMPLATE("the view follows the parents of the camera", T, Camera2d, Camera3d)

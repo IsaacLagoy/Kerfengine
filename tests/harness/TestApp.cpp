@@ -170,7 +170,7 @@ TestApp::TestApp(const Params& params) :
 {
     // forget the size and input of the previous test
     engine.resize(params.size.x, params.size.y);
-    Engine::setCursor(CursorMode::Normal);
+    Engine::setCursor(Mouse::CursorMode::Normal);
     engine.getMouse().simulate(mouse.state);
     engine.getKeyboard().clearSimulated();
     engine.setScene(nullptr);

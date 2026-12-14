@@ -48,6 +48,16 @@ scene.addNode(camera);                                         // or player->add
 scene.setCamera(camera);
 ```
 
+Params place it right away, the projection is the only field without a default:
+
+```cpp
+Camera3d* camera = new Camera3d({
+    .position = glm::vec3(0.0f, -2.0f, 3.0f),
+    .rotation = glm::angleAxis(glm::radians(30.0f), glm::vec3(1.0f, 0.0f, 0.0f)),
+    .projection = PerspectiveProjection(glm::radians(60.0f)),
+});
+```
+
 Like models, cameras come as `Camera2d` and `Camera3d`. Both work with every projection and share the rest through `AbstractCamera`, which is also what `scene.getCamera()` returns. Use its `getNode()` to move a camera of unknown type.
 
 The camera is a node, so the scene owns it and it moves and turns with its parent. A scene can hold several and uses the one passed to `setCamera`.
@@ -74,6 +84,16 @@ The camera knows nothing about the window. The engine keeps the size of the rend
 ```cpp
 const glm::vec2 world = engine.getMouse().mouseWorld(*camera, engine.getViewport());
 const glm::vec2 pixel = camera->worldToScreen(engine.getViewport(), world);
+```
+
+`mouseWorld` is on the z = 0 plane. These work at any depth, for both projections and for turned cameras:
+
+```cpp
+// everything under the mouse
+const Ray ray = engine.getMouse().mouseRay(*camera, engine.getViewport());
+
+// the point under the mouse, 5 in front of the camera
+const glm::vec3 point = engine.getMouse().mouseWorld3d(*camera, engine.getViewport(), 5.0f);
 ```
 
 The engine has one viewport, so when a frame has several scene passes, the mouse uses the size of the last one.
