@@ -1,7 +1,6 @@
 #include <kerf/scene/Scene.h>
 #include <kerf/scene/InputScope.h>
 #include <kerf/node/Node3d.h>
-#include <kerf/node/RigidBody.h>
 #include <kerf/node/Button.h>
 #include <kerf/node/Drag.h>
 #include <kerf/render/camera/Camera.h>
@@ -17,12 +16,6 @@ Scene::Scene()
     root = new Node3d();
     root->scene = this;
 
-    // create rigid body doubly-linked list
-    rigidBodyHead = new RigidBody();
-    rigidBodyTail = new RigidBody();
-    rigidBodyHead->nextRigidBody = rigidBodyTail;
-    rigidBodyTail->prevRigidBody = rigidBodyHead;
-
     // create button doubly-linked list
     buttonHead = new Button();
     buttonTail = new Button();
@@ -36,8 +29,6 @@ Scene::Scene()
 Scene::~Scene()
 {
     delete root;
-    delete rigidBodyHead;
-    delete rigidBodyTail;
     delete buttonHead;
     delete buttonTail;
 
@@ -78,16 +69,6 @@ void Scene::removeNode(Node3d* node)
     node->removeFromScene();
 }
 
-int Scene::getRigidBodyCount() const
-{
-    int count = 0;
-    for (RigidBody* rigidBody = rigidBodyHead->nextRigidBody; rigidBody != rigidBodyTail; rigidBody = rigidBody->nextRigidBody)
-    {
-        ++count;
-    }
-    return count;
-}
-
 int Scene::getButtonCount() const
 {
     int count = 0;
@@ -125,16 +106,6 @@ const InputScope* Scene::getInputScope() const
 Node3d* Scene::getRoot() const
 {
     return root;
-}
-
-RigidBody* Scene::getRigidBodyHead() const
-{
-    return rigidBodyHead;
-}
-
-RigidBody* Scene::getRigidBodyTail() const
-{
-    return rigidBodyTail;
 }
 
 Button* Scene::getButtonHead() const

@@ -19,14 +19,17 @@ class Button : public Model2d {
 
 public:
     struct Params {
+        // node 2d params
         glm::vec2 position = glm::vec2(0.0f);
         float radians = 0.0f;
         glm::vec2 scale = glm::vec2(1.0f);
         float layer = 0.0f;
+
+        // model params
+        glm::vec4 color = glm::vec4(1.0f);
         Mesh* mesh = nullptr;
         Material* material = nullptr;
         Shader* shader = nullptr;
-        glm::vec4 color = glm::vec4(1.0f);
 
         // without a collider it is never hovered or clicked
         Collider2D collider = Collider2D();
@@ -47,16 +50,35 @@ private:
 
     bool lockCallbacks = false;
 
+    // data structue
     Button* nextButton = nullptr;
     Button* prevButton = nullptr;
 
 public:
+    // ------------------------------------------------------------
+    // Rule of 5
+    // ------------------------------------------------------------
     explicit Button();
+
     explicit Button(const Params& params);
-    Button(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
+
+    Button(
+        const glm::vec2& position, 
+        float angle, 
+        const glm::vec2& scale, 
+        Mesh* mesh, 
+        Material* material, 
+        Shader* shader, 
+        const Collider2D& collider
+    );
+
     ~Button();
 
     virtual void updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff);
+
+    // ------------------------------------------------------------
+    // Getters
+    // ------------------------------------------------------------
 
     const Collider2D& getCollider() const { return collider; }
     bool getIsDown() const { return isDown; }
@@ -64,7 +86,7 @@ public:
     bool getLockCallbacks() const { return lockCallbacks; }
 
     // ------------------------------------------------------------
-    // Event callbacks
+    // Setters
     // ------------------------------------------------------------
 
     void setOnDownCallback(std::function<void(float dt)> callback) { onDownCallback = callback; }
@@ -88,6 +110,7 @@ protected:
     virtual bool shouldBeDown(bool wasDown, bool isHovered, bool mouseDown, bool mousePressed) const;
 
 private:
+    // controlling the button data structure
     void insertButton(Button* pos);
     void unlinkButton();
     virtual void enterScene(Scene* scene) override;

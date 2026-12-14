@@ -70,14 +70,17 @@ TEST_CASE("two runs draw the same frames")
 {
     const auto run = [] {
         TestApp app({ .size = glm::ivec2(200, 150) });
-        app.scene.addNode(new RigidBody({
+        Model2d* square = new Model2d({
             .position = glm::vec2(-0.5f, 0.0f),
             .scale = glm::vec2(0.2f),
             .mesh = TestApp::quad(),
             .material = TestApp::white(),
-            .velocity = glm::vec2(0.7f, 0.1f),
-            .angularVelocity = 1.3f,
-        }));
+        });
+        app.scene.addNode(square);
+        app.onFrame = [&](float dt) {
+            square->setPosition(glm::vec2(square->getPosition()) + glm::vec2(0.7f, 0.1f) * dt);
+            square->setRadians(square->getRadians() + 1.3f * dt);
+        };
         app.stepTo(0.8f);
         return app.grab();
     };
@@ -97,8 +100,8 @@ TEST_CASE("scene dump")
         .radians = glm::half_pi<float>(),
         .scale = glm::vec2(0.1f, 0.2f),
         .layer = 0.5f,
-        .mesh = TestApp::quad(),
         .color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f),
+        .mesh = TestApp::quad(),
         .collider = Collider2D::box(2.0f, 2.0f),
     });
     card->setName("card");
@@ -109,7 +112,7 @@ TEST_CASE("scene dump")
     app.mouse.moveTo(glm::vec2(0.5f, 0.0f));
     app.mouse.press();
     CHECK(app.dump() ==
-        "scene: 3 nodes, 2 buttons, 0 bodies, dragging Drag \"card\"\n"
+        "scene: 3 nodes, 2 buttons, dragging Drag \"card\"\n"
         "  Node2d \"hand\"  pos (0.500, 0.000)  layer 1.000  px (600, 300)\n"
         "    Drag \"card\"  pos (0.500, 0.000)  layer 1.500  scale (0.100, 0.200, 1.000)  turn 90.000deg  px (600, 300)"
         "  color (1.000, 0.000, 0.000, 1.000)  [hovered]  [down]\n"

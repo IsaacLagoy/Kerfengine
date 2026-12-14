@@ -20,10 +20,20 @@ Model3d::Model3d(const Params& params) :
     setColor(params.color);
 }
 
-Model3d::Model3d(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale, Mesh* mesh, Material* material, Shader* shader) :
+Model3d::Model3d(
+    const glm::vec3& position,
+    const glm::quat& rotation,
+    const glm::vec3& scale,
+    const glm::vec4& color,
+    Mesh* mesh,
+    Material* material,
+    Shader* shader
+) :
     Node3d(position, rotation, scale),
     AbstractModel(mesh, material, shader)
-{}
+{
+    setColor(color);
+}
 
 void Model3d::draw(const glm::mat4& viewProjection)
 {

@@ -43,23 +43,20 @@ TEST_CASE("default shader color and normal")
     // flat, turned and mirrored models face the camera
     for (const glm::vec2& scale : { glm::vec2(1.0f), glm::vec2(0.5f, 2.0f), glm::vec2(-1.0f, 1.0f) })
     {
-        Model2d* model = new Model2d(glm::vec2(0.0f), 0.4f, scale, mesh, material, nullptr);
-        model->setColor(red);
+        Model2d* model = new Model2d(glm::vec2(0.0f), 0.4f, scale, red, mesh, material, nullptr);
         renderCenter(model, color, normal);
         CHECK(color == near(red, 0.01f));
         CHECK(normal == near(forward, 0.01f));
     }
 
     // tilted models report their real normal
-    Model2d* flat = new Model2d(glm::vec2(0.0f), 0.0f, glm::vec2(1.0f), mesh, material, nullptr);
+    Model2d* flat = new Model2d(glm::vec2(0.0f), 0.0f, glm::vec2(1.0f), red, mesh, material, nullptr);
     flat->setRotation(tilt);
-    flat->setColor(red);
     renderCenter(flat, color, normal);
     CHECK(color == near(red, 0.01f));
     CHECK(normal == near(tilt * forward, 0.01f));
 
-    Model3d* solid = new Model3d(glm::vec3(0.0f), tilt, glm::vec3(1.0f), mesh, material, nullptr);
-    solid->setColor(red);
+    Model3d* solid = new Model3d(glm::vec3(0.0f), tilt, glm::vec3(1.0f), red, mesh, material, nullptr);
     renderCenter(solid, color, normal);
     CHECK(color == near(red, 0.01f));
     CHECK(normal == near(tilt * forward, 0.01f));

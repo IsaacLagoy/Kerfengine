@@ -24,20 +24,20 @@ Textbox::Textbox(const Params& params) :
         .radians = params.radians,
         .scale = params.scale,
         .layer = params.layer,
+        .color = params.color,
         .mesh = ObjServer::getMesh("unit"),
         .material = params.material,
         .shader = params.shader,
-        .color = params.color,
     }),
     content(params.content),
     wrap(params.wrap),
     alignment(params.alignment),
-    overflow(params.overflow),
+    poseAlignment(params.poseAlignment),
     minSize(params.minSize),
     maxSize(params.maxSize),
     padding(params.padding),
+    overflow(params.overflow),
     lineGapScale(params.lineGapScale),
-    poseAlignment(params.poseAlignment),
     textShader(params.textShader)
 {
     initBuffers();
@@ -58,18 +58,17 @@ Textbox::Textbox(
     Shader* shader,
     float lineGapScale
 ) :
-    Model2d(position, angle, glm::vec2(1.0f), ObjServer::getMesh("unit"), material, shader),
+    Model2d(position, angle, glm::vec2(1.0f), glm::vec4(1.0f), ObjServer::getMesh("unit"), material, shader),
     content(content),
     wrap(wrap),
     alignment(alignment),
-    overflow(overflow),
+    poseAlignment(poseAlignment),
     minSize(minSize),
     maxSize(maxSize),
     padding(padding),
-    lineGapScale(lineGapScale),
-    poseAlignment(poseAlignment)
+    overflow(overflow),
+    lineGapScale(lineGapScale)
 {
-    setColor(glm::vec4(1.0f));
     initBuffers();
 }
 
@@ -196,7 +195,7 @@ Shader* Textbox::getTextShader() const
     return textShader;
 }
 
-glm::vec2 Textbox::getSize()
+glm::vec2 Textbox::getLocalSize()
 {
     rebuildIfDirty();
     return getEffectiveSize();

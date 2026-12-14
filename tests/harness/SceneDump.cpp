@@ -158,8 +158,7 @@ std::string dumpScene(const Scene& scene)
 {
     const Node3d& root = *scene.getRoot();
     std::ostringstream out;
-    out << "scene: " << countNodes(root) - 1 << " nodes, " << scene.getButtonCount() << " buttons, "
-        << scene.getRigidBodyCount() << " bodies";
+    out << "scene: " << countNodes(root) - 1 << " nodes, " << scene.getButtonCount() << " buttons";
     if (scene.getSelectedDrag())
     {
         out << ", dragging " << label(*scene.getSelectedDrag());

@@ -17,11 +17,21 @@ Model2d* makeSquare(const glm::vec4& color, float size = 1.0f)
 {
     return new Model2d({
         .scale = glm::vec2(size),
+        .color = color,
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .color = color,
     });
 }
+
+// moves right at two units per second
+class Mover : public Node2d {
+public:
+    void update(float dt) override
+    {
+        setX(getX() + 2.0f * dt);
+        Node2d::update(dt);
+    }
+};
 
 // a model whose draw makes an invalid OpenGL call
 class BrokenModel : public Node2d {
@@ -76,12 +86,12 @@ TEST_CASE("the engine runs without a visible window")
 TEST_CASE("a fixed update moves the scene by exactly that time")
 {
     TestApp app;
-    RigidBody* body = new RigidBody({ .velocity = glm::vec2(2.0f, 0.0f) });
-    app.scene.addNode(body);
+    Mover* mover = new Mover();
+    app.scene.addNode(mover);
 
     app.engine.update(0.25f);
     CHECK(app.engine.getDeltaTime() == 0.25f);
-    CHECK(body->getX() == near(0.5f));
+    CHECK(mover->getX() == near(0.5f));
 }
 
 TEST_CASE("the screen has the requested size, not the display's")

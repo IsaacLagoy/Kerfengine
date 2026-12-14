@@ -29,7 +29,6 @@
 #include <kerf/node/Model3d.h>
 #include <kerf/node/Node2d.h>
 #include <kerf/node/Node3d.h>
-#include <kerf/node/RigidBody.h>
 #include <kerf/node/Textbox.h>
 
 // physics

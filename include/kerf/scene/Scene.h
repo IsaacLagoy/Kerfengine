@@ -4,7 +4,6 @@ namespace kerf {
 
 // forward declarations
 class Node3d;
-class RigidBody;
 class Camera;
 class Button;
 class Mouse;
@@ -17,7 +16,6 @@ class InputScope;
 
 class Scene {
     friend class Node3d;
-    friend class RigidBody;
     friend class Button;
 
 private:
@@ -27,9 +25,6 @@ private:
     // ------------------------------------------------
 
     Node3d* root;
-
-    RigidBody* rigidBodyHead;
-    RigidBody* rigidBodyTail;
 
     Button* buttonHead;
     Button* buttonTail;
@@ -64,7 +59,6 @@ public:
     void removeNode(Node3d* node);
 
     // testing functions
-    int getRigidBodyCount() const;
     int getButtonCount() const;
     Node3d* getRoot() const;
 
@@ -92,8 +86,6 @@ public:
     void update(float dt, Mouse& mouse);
 
 private:
-    RigidBody* getRigidBodyHead() const;
-    RigidBody* getRigidBodyTail() const;
     Button* getButtonHead() const;
     Button* getButtonTail() const;
 };

@@ -12,19 +12,26 @@ Button::Button(const Params& params) :
         .radians = params.radians,
         .scale = params.scale,
         .layer = params.layer,
+        .color = params.color,
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .color = params.color,
     }),
     collider(params.collider)
 {}
 
-Button::Button(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : Model2d(position, angle, scale, mesh, material, shader)
-{
-    this->collider = collider;
-}
+Button::Button(
+    const glm::vec2& position,
+    float angle,
+    const glm::vec2& scale,
+    Mesh* mesh,
+    Material* material,
+    Shader* shader,
+    const Collider2D& collider
+) :
+    Model2d(position, angle, scale, glm::vec4(1.0f), mesh, material, shader),
+    collider(collider)
+{}
 
 Button::~Button()
 {

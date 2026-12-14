@@ -9,8 +9,8 @@ TEST_CASE("text wraps, aligns and keeps its colors")
     FontServer::loadFont("arial", "resources/font/Arial.ttf", 48.0f);
 
     app.scene.addNode(new Textbox({
-        .material = TestApp::white(),
         .color = glm::vec4(0.2f, 0.25f, 0.35f, 1.0f),
+        .material = TestApp::white(),
         .content = {
             FontServer::getFont("arial"),
             {

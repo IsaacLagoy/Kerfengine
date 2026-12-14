@@ -9,14 +9,15 @@ using namespace kerf::test;
 
 namespace {
 
-RigidBody* makeBody(const glm::vec2& velocity)
-{
-    return new RigidBody({
-        .scale = glm::vec2(0.1f),
-        .collider = Collider2D::box(1.0f, 1.0f),
-        .velocity = velocity,
-    });
-}
+// registers with its scene like any button, and moves right at one unit per second
+class MovingButton : public Button {
+public:
+    void update(float dt) override
+    {
+        setX(getX() + dt);
+        Button::update(dt);
+    }
+};
 
 Button* makeButton(const glm::vec2& position)
 {
@@ -77,46 +78,43 @@ TEST_CASE("node tree")
         scene.setCamera(&camera);
 
         Node3d* wrapper = new Node3d();
-        RigidBody* body = makeBody(glm::vec2(1.0f, 0.0f));
+        MovingButton* mover = new MovingButton();
         Button* button = makeButton(glm::vec2(0.2f, 0.0f));
-        wrapper->addChild(body);
+        wrapper->addChild(mover);
         wrapper->addChild(button);
 
         CHECK(wrapper->getScene() == nullptr);
-        CHECK(body->getScene() == nullptr);
+        CHECK(mover->getScene() == nullptr);
         CHECK(button->getScene() == nullptr);
-        CHECK(scene.getRigidBodyCount() == 0);
         CHECK(scene.getButtonCount() == 0);
 
         scene.addNode(wrapper);
 
         CHECK(wrapper->getScene() == &scene);
-        CHECK(body->getScene() == &scene);
+        CHECK(mover->getScene() == &scene);
         CHECK(button->getScene() == &scene);
         CHECK(wrapper->getParent() != nullptr);
-        CHECK(body->getParent() == wrapper);
+        CHECK(mover->getParent() == wrapper);
         CHECK(button->getParent() == wrapper);
-        CHECK(scene.getRigidBodyCount() == 1);
-        CHECK(scene.getButtonCount() == 1);
+        CHECK(scene.getButtonCount() == 2);
 
-        glm::vec3 positionBefore = body->getPosition();
+        glm::vec3 positionBefore = mover->getPosition();
         scene.update(0.016f, mouse);
-        CHECK(body->getPosition().x > positionBefore.x);
+        CHECK(mover->getPosition().x > positionBefore.x);
 
         scene.removeNode(wrapper);
 
         CHECK(wrapper->getParent() == nullptr);
         CHECK(wrapper->getScene() == nullptr);
-        CHECK(body->getScene() == nullptr);
+        CHECK(mover->getScene() == nullptr);
         CHECK(button->getScene() == nullptr);
-        CHECK(body->getParent() == wrapper);
+        CHECK(mover->getParent() == wrapper);
         CHECK(button->getParent() == wrapper);
-        CHECK(scene.getRigidBodyCount() == 0);
         CHECK(scene.getButtonCount() == 0);
 
-        glm::vec3 frozen = body->getPosition();
+        glm::vec3 frozen = mover->getPosition();
         scene.update(0.016f, mouse);
-        CHECK(body->getPosition() == frozen);
+        CHECK(mover->getPosition() == frozen);
 
         delete wrapper;
     }
@@ -127,24 +125,24 @@ TEST_CASE("node tree")
         scene.setCamera(&camera);
 
         Node3d* wrapper = new Node3d();
-        RigidBody* body = makeBody(glm::vec2(1.0f, 0.0f));
+        MovingButton* mover = new MovingButton();
         Node3d* nested = new Node3d();
         wrapper->addChild(nested);
-        nested->addChild(body);
+        nested->addChild(mover);
         scene.addNode(wrapper);
 
         nested->removeFromParent();
 
         CHECK(nested->getParent() == wrapper->getParent());
         CHECK(nested->getScene() == &scene);
-        CHECK(body->getScene() == &scene);
-        CHECK(body->getParent() == nested);
+        CHECK(mover->getScene() == &scene);
+        CHECK(mover->getParent() == nested);
         CHECK(wrapper->getChildCount() == 0);
-        CHECK(scene.getRigidBodyCount() == 1);
+        CHECK(scene.getButtonCount() == 1);
 
-        glm::vec3 positionBefore = body->getPosition();
+        glm::vec3 positionBefore = mover->getPosition();
         scene.update(0.016f, mouse);
-        CHECK(body->getPosition().x > positionBefore.x);
+        CHECK(mover->getPosition().x > positionBefore.x);
 
         nested->removeFromParent();
         CHECK(nested->getParent() == wrapper->getParent());
@@ -189,32 +187,32 @@ TEST_CASE("node tree")
         sceneB.setCamera(&camera);
 
         Node3d* fromA = new Node3d();
-        RigidBody* body = makeBody(glm::vec2(1.0f, 0.0f));
-        fromA->addChild(body);
+        MovingButton* mover = new MovingButton();
+        fromA->addChild(mover);
         sceneA.addNode(fromA);
 
         Node3d* inB = new Node3d();
         sceneB.addNode(inB);
 
         CHECK(fromA->getScene() == &sceneA);
-        CHECK(body->getScene() == &sceneA);
-        CHECK(sceneA.getRigidBodyCount() == 1);
-        CHECK(sceneB.getRigidBodyCount() == 0);
+        CHECK(mover->getScene() == &sceneA);
+        CHECK(sceneA.getButtonCount() == 1);
+        CHECK(sceneB.getButtonCount() == 0);
 
         inB->addChild(fromA);
 
         CHECK(fromA->getParent() == inB);
         CHECK(fromA->getScene() == &sceneB);
-        CHECK(body->getScene() == &sceneB);
-        CHECK(body->getParent() == fromA);
-        CHECK(sceneA.getRigidBodyCount() == 0);
-        CHECK(sceneB.getRigidBodyCount() == 1);
+        CHECK(mover->getScene() == &sceneB);
+        CHECK(mover->getParent() == fromA);
+        CHECK(sceneA.getButtonCount() == 0);
+        CHECK(sceneB.getButtonCount() == 1);
 
-        glm::vec3 positionBefore = body->getPosition();
+        glm::vec3 positionBefore = mover->getPosition();
         sceneA.update(0.016f, mouse);
-        CHECK(body->getPosition() == positionBefore);
+        CHECK(mover->getPosition() == positionBefore);
         sceneB.update(0.016f, mouse);
-        CHECK(body->getPosition().x > positionBefore.x);
+        CHECK(mover->getPosition().x > positionBefore.x);
     }
 
     SUBCASE("deleting a branch leaves its siblings")
@@ -225,13 +223,13 @@ TEST_CASE("node tree")
         Node3d* parent = new Node3d();
         Node3d* siblingKeep = new Node3d();
         Node3d* mid = new Node3d();
-        RigidBody* doomed = makeBody(glm::vec2(0.0f));
+        MovingButton* doomed = new MovingButton();
         mid->addChild(doomed);
         parent->addChild(siblingKeep);
         parent->addChild(mid);
         scene.addNode(parent);
 
-        CHECK(scene.getRigidBodyCount() == 1);
+        CHECK(scene.getButtonCount() == 1);
         CHECK(parent->getChildCount() == 2);
 
         delete mid;
@@ -241,7 +239,7 @@ TEST_CASE("node tree")
         CHECK(siblingKeep->getScene() == &scene);
         CHECK(parent->getChildCount() == 1);
         CHECK(parent->getChild(0) == siblingKeep);
-        CHECK(scene.getRigidBodyCount() == 0);
+        CHECK(scene.getButtonCount() == 0);
 
         scene.update(0.016f, mouse);
         scene.draw();
@@ -412,20 +410,6 @@ TEST_CASE("transforms")
         CHECK(glm::length(child->getWorldRotation()) == near(1.0f));
     }
 
-    SUBCASE("a spinning body keeps its tilt")
-    {
-        RigidBody body(glm::vec2(0.0f), 0.2f, glm::vec2(1.0f), nullptr, nullptr, nullptr, Collider2D::box(1.0f, 1.0f), 1.0f, glm::vec2(1.0f, 2.0f), 3.0f);
-        body.setLayer(5.0f);
-        body.update(0.1f);
-        CHECK(body.getPosition() == near(glm::vec3(0.1f, 0.2f, 5.0f)));
-        CHECK(body.getRadians() == near(0.5f));
-
-        const glm::quat tilt = glm::angleAxis(0.5f, glm::vec3(1.0f, 0.0f, 0.0f));
-        body.setRotation(tilt);
-        body.update(0.1f);
-        CHECK(body.getRotation() == near(glm::angleAxis(0.3f, glm::vec3(0.0f, 0.0f, 1.0f)) * tilt));
-    }
-
     SUBCASE("dragging under a transformed parent follows the mouse, does not spin and keeps its layer")
     {
         Scene scene;
@@ -463,7 +447,7 @@ TEST_CASE("textbox follows its parent")
         TextLayout::Wrap::NONE, TextLayout::Alignment::CENTER, glm::bvec2(true), TextLayout::Alignment::TOP_LEFT, TestApp::white(), nullptr);
     textbox->setLayer(0.5f);
     parent.addChild(textbox);
-    CHECK(textbox->getSize() == glm::vec2(1.0f, 0.5f));
+    CHECK(textbox->getLocalSize() == glm::vec2(1.0f, 0.5f));
 
     // the unit mesh spans +-0.5, the top left corner sits on the position
     const glm::mat4 matrix = textbox->getTextboxModelMatrix();
@@ -483,17 +467,17 @@ TEST_CASE("a child is drawn turning with its parent")
     TestApp app;
     Model2d* parent = new Model2d({
         .scale = glm::vec2(0.2f),
+        .color = blue,
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .color = blue,
     });
     parent->addChild(new Model2d({
         .position = glm::vec2(2.0f, 0.0f),
         .scale = glm::vec2(0.5f),
         .layer = 1.0f,
+        .color = orange,
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .color = orange,
     }));
     app.scene.addNode(parent);
 

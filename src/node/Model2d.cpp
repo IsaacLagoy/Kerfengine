@@ -21,10 +21,20 @@ Model2d::Model2d(const Params& params) :
     setColor(params.color);
 }
 
-Model2d::Model2d(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader) :
+Model2d::Model2d(
+    const glm::vec2& position,
+    float angle,
+    const glm::vec2& scale,
+    const glm::vec4& color,
+    Mesh* mesh,
+    Material* material,
+    Shader* shader
+) :
     Node2d(position, angle, scale),
     AbstractModel(mesh, material, shader)
-{}
+{
+    setColor(color);
+}
 
 void Model2d::draw(const glm::mat4& viewProjection)
 {

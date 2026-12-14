@@ -22,16 +22,27 @@ public:
         float radians = 0.0f;
         glm::vec2 scale = glm::vec2(1.0f);
         float layer = 0.0f;
+        glm::vec4 color = glm::vec4(1.0f);
         Mesh* mesh = nullptr;
         Material* material = nullptr;
         Shader* shader = nullptr;
-        glm::vec4 color = glm::vec4(1.0f);
     };
 
 public:
     explicit Model2d();
+
     explicit Model2d(const Params& params);
-    Model2d(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader);
+
+    Model2d(
+        const glm::vec2& position, 
+        float angle, 
+        const glm::vec2& scale, 
+        const glm::vec4& color,
+        Mesh* mesh, 
+        Material* material, 
+        Shader* shader
+    );
+    
     ~Model2d() = default;
 
 protected:

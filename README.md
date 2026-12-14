@@ -32,7 +32,7 @@ Default shaders, `unit.obj`, and `white.png` are embedded in the library. Extra 
 Every node stores the same 3D transform. `Node3d` is the base class, and `Node2d` adds a 2D interface over the same data.
 
 ```cpp
-Model2d* card = new Model2d(glm::vec2(0.5f, 0.0f), angle, glm::vec2(0.2f), mesh, material, shader);
+Model2d* card = new Model2d(glm::vec2(0.5f, 0.0f), angle, glm::vec2(0.2f), color, mesh, material, shader);
 card->setPosition(glm::vec2(1.0f, 0.0f)); // keeps the layer
 card->setRadians(glm::radians(15.0f));    // around z
 card->setLayer(2.0f);                     // another name for setZ

@@ -13,10 +13,10 @@ DropBase::DropBase(const Params& params) :
         .radians = params.radians,
         .scale = params.scale,
         .layer = params.layer,
+        .color = params.color,
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .color = params.color,
         .collider = params.collider,
     }),
     locked(params.locked)

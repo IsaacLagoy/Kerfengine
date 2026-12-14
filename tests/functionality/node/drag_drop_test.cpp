@@ -10,9 +10,9 @@ Drop* addDrop(TestApp& app, const std::string& name, const glm::vec2& position)
     Drop* drop = new Drop({
         .position = position,
         .scale = glm::vec2(0.2f),
+        .color = glm::vec4(0.3f, 0.35f, 0.45f, 1.0f),
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .color = glm::vec4(0.3f, 0.35f, 0.45f, 1.0f),
         .collider = Collider2D::box(2.0f, 2.0f),
     });
     drop->setName(name);
@@ -26,9 +26,9 @@ Drag* addDrag(TestApp& app, const std::string& name, const glm::vec2& position)
         .position = position,
         .scale = glm::vec2(0.12f),
         .layer = 1.0f,
+        .color = glm::vec4(0.9f, 0.45f, 0.25f, 1.0f),
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .color = glm::vec4(0.9f, 0.45f, 0.25f, 1.0f),
         .collider = Collider2D::box(2.0f, 2.0f),
     });
     drag->setName(name);

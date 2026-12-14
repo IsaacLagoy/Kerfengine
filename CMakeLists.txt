@@ -128,7 +128,6 @@ set(KERF_SOURCES
     src/node/Model3d.cpp
     src/node/Node2d.cpp
     src/node/Node3d.cpp
-    src/node/RigidBody.cpp
     src/node/Textbox.cpp
     src/physics/Solver.cpp
     src/physics/collision/Collider2D.cpp
