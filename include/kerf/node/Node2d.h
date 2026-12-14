@@ -78,6 +78,11 @@ public:
 
     // another name for z
     void setLayer(float layer);
+
+    // turns the node so that its local direction at angle points at the target in world space, ignoring its own scale
+    // the angle is in radians from the local x axis, replaces any tilt
+    // does nothing if the target is on the node or infinite, or the parent is scaled to zero
+    void lookat2d(const glm::vec2& target, float angle = 0.0f);
 };
 
 } // namespace kerf

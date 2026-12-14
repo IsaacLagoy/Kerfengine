@@ -36,6 +36,7 @@ public:
 
 protected:
     virtual void exitScene(Scene* scene) override;
+    virtual glm::mat3 getParentAxes() const override;
 };
 
 } // namespace kerf

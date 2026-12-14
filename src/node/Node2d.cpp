@@ -1,4 +1,5 @@
 #include <kerf/node/Node2d.h>
+#include <kerf/shared/Math.h>
 
 
 namespace kerf {
@@ -71,6 +72,24 @@ void Node2d::setWorldPosition(const glm::vec2& worldPosition)
 void Node2d::setLayer(float layer)
 {
     setZ(layer);
+}
+
+void Node2d::lookat2d(const glm::vec2& target, float angle)
+{
+    const glm::mat2 axes(getParentAxes());
+    if (glm::determinant(axes) == 0.0f)
+    {
+        return;
+    }
+
+    // solve in the parent's space, where this node only rotates
+    const glm::vec2 toTarget = glm::inverse(axes) * (target - glm::vec2(getWorldPosition()));
+    if (!hasDirection(toTarget))
+    {
+        return;
+    }
+
+    setRadians(glm::atan(toTarget.y, toTarget.x) - angle);
 }
 
 // ------------------------------------------------------------

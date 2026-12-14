@@ -3,6 +3,7 @@
 #include <kerf/node/camera/Projection.h>
 #include <kerf/shared/Structs.h>
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <map>
 #include <memory>
 #include <string>
@@ -92,6 +93,9 @@ protected:
 
     // call from exitScene of the node
     void leaveScene(Scene* scene);
+
+    // turns of all parents without their scale, return it from getParentAxes of the node
+    glm::quat getParentRotation() const;
 
 private:
     // w is the distance in front of a perspective camera and always 1 for orthographic

@@ -253,12 +253,12 @@ TEST_CASE("the mouse reaches any distance in front of the camera")
         for (float distance : { 0.5f, 3.0f, 200.0f })
         {
             CAPTURE(distance);
-            const glm::vec3 point = mouse.mouseWorld3d(*camera, viewport, distance);
+            const glm::vec3 point = mouse.mouseWorld(*camera, viewport, distance);
             CHECK(point == camera->screenToWorld3d(viewport, screen, distance));
             CHECK(camera->worldToScreen(viewport, point) == near(screen, 5e-2f));
         }
     }
-    CHECK(isInfinite(mouse.mouseWorld3d(perspective, viewport, -2.0f)));
+    CHECK(isInfinite(mouse.mouseWorld(perspective, viewport, -2.0f)));
 }
 
 TEST_CASE("the mouse is nowhere while the window has no size")
@@ -276,7 +276,7 @@ TEST_CASE("the mouse is nowhere while the window has no size")
         mouse.setSimulatedWindowSize(size);
         app.step();
         CHECK(isInfinite(mouse.mouseWorld(app.camera, app.engine.getViewport())));
-        CHECK(isInfinite(mouse.mouseWorld3d(app.camera, app.engine.getViewport(), 1.0f)));
+        CHECK(isInfinite(mouse.mouseWorld(app.camera, app.engine.getViewport(), 1.0f)));
         CHECK(!drag->getIsHovered());
     }
 

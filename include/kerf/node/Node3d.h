@@ -149,8 +149,16 @@ public:
     // TODO maybe add a debug mode to Kerfengine where this throws a warning if parent scale is 0
     void setWorldPosition(const glm::vec3& worldPosition);
 
+    // turns the node so that its local axis points at the target in world space, ignoring its own scale
+    // keeps the local y axis as upright as possible, or turns the shortest way if the axis or the target is straight up or down
+    // does nothing if the target is on the node or infinite, the axis is zero or the parent is scaled to zero
+    void lookat3d(const glm::vec3& target, const glm::vec3& axis = glm::vec3(0.0f, 0.0f, -1.0f));
+
 protected:
     virtual void draw(const glm::mat4& viewProjection);
+
+    // parent to world for directions, override if the node does not follow the parent's scale
+    virtual glm::mat3 getParentAxes() const;
 
     // hooks for adding self to other scene datastructures
     virtual void enterScene(Scene* scene);

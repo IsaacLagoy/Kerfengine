@@ -41,6 +41,15 @@ card->setLayer(2.0f);                     // another name for setZ
 - **Layers add up:** a child's layer is relative to its parent, so use small offsets. A child on layer 0 draws over its parent.
 - **2D nodes can tilt:** the 3D setters work on them too.
 
+Nodes can be turned towards a point in world space, whatever their parents do:
+
+```cpp
+camera->lookat3d(glm::vec3(0.0f, 1.0f, 0.0f));                      // points -z at the target and stays upright
+arrow->lookat3d(enemyPosition, glm::vec3(0.0f, 1.0f, 0.0f));        // for a mesh that points along y
+ship->lookat2d(mousePosition);                                      // points the local x axis at the target
+ship->lookat2d(mousePosition, glm::radians(90.0f));                 // for an image that points up
+```
+
 ```cpp
 Camera2d* camera = new Camera2d(OrthographicProjection(0.5f)); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
 camera->setPosition(glm::vec2(1.0f, 0.0f));                    // keeps the layer
@@ -93,7 +102,7 @@ const glm::vec2 pixel = camera->worldToScreen(engine.getViewport(), world);
 const Ray ray = engine.getMouse().mouseRay(*camera, engine.getViewport());
 
 // the point under the mouse, 5 in front of the camera
-const glm::vec3 point = engine.getMouse().mouseWorld3d(*camera, engine.getViewport(), 5.0f);
+const glm::vec3 point = engine.getMouse().mouseWorld(*camera, engine.getViewport(), 5.0f);
 ```
 
 The engine has one viewport, so when a frame has several scene passes, the mouse uses the size of the last one.

@@ -7,6 +7,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include <kerf/shared/Const.h>
 #include <kerf/shared/Structs.h>
 
 namespace kerf {
@@ -16,6 +17,14 @@ inline glm::mat4 computeModelMatrix(const glm::vec3& position, const glm::quat& 
 {
     const glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(rotation);
     return glm::scale(modelMatrix, scale);
+}
+
+// false for zero, infinite and nan vectors, which cannot be normalized
+template <glm::length_t L>
+bool hasDirection(const glm::vec<L, float>& vector)
+{
+    const float length = glm::length(vector);
+    return length > 0.0f && length < INFINITY_FLOAT;
 }
 
 inline float cross(const glm::vec2& a, const glm::vec2& b)

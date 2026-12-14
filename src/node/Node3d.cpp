@@ -6,6 +6,28 @@
 
 namespace kerf {
 
+namespace {
+
+const glm::vec3 kUp(0.0f, 1.0f, 0.0f);
+
+// directions closer to vertical than this have no upright side
+constexpr float kMinUpright = 1e-4f;
+
+// part of the vector that is perpendicular to a unit direction
+glm::vec3 rejectFrom(const glm::vec3& vector, const glm::vec3& direction)
+{
+    return vector - glm::dot(vector, direction) * direction;
+}
+
+// both need to be perpendicular, only the direction needs unit length
+glm::mat3 makeBasis(const glm::vec3& direction, const glm::vec3& up)
+{
+    const glm::vec3 unitUp = glm::normalize(up);
+    return glm::mat3(direction, unitUp, glm::cross(direction, unitUp));
+}
+
+} // namespace
+
 // ------------------------------------------------------------
 // Constructors
 // ------------------------------------------------------------
@@ -191,6 +213,37 @@ void Node3d::setWorldPosition(const glm::vec3& worldPosition)
     setPosition(glm::vec3(glm::inverse(parent) * glm::vec4(worldPosition, 1.0f)));
 }
 
+void Node3d::lookat3d(const glm::vec3& target, const glm::vec3& axis)
+{
+    const glm::mat3 parent = getParentAxes();
+    if (glm::determinant(parent) == 0.0f)
+    {
+        return;
+    }
+
+    // solve in the parent's space, where this node only rotates
+    const glm::mat3 worldToParent = glm::inverse(parent);
+    const glm::vec3 toTarget = worldToParent * (target - getWorldPosition());
+    if (!hasDirection(toTarget) || !hasDirection(axis))
+    {
+        return;
+    }
+
+    const glm::vec3 from = glm::normalize(axis);
+    const glm::vec3 to = glm::normalize(toTarget);
+    const glm::vec3 fromUp = rejectFrom(kUp, from);
+    const glm::vec3 toUp = rejectFrom(glm::normalize(worldToParent * kUp), to);
+
+    // no upright side to line up, so keep as much of the current rotation as possible
+    if (glm::length(fromUp) < kMinUpright || glm::length(toUp) < kMinUpright)
+    {
+        setRotation(glm::normalize(glm::quat(rotation * from, to) * rotation));
+        return;
+    }
+
+    setRotation(glm::normalize(glm::quat_cast(makeBasis(to, toUp) * glm::transpose(makeBasis(from, fromUp)))));
+}
+
 // ------------------------------------------------------------
 // Transform Getters
 // ------------------------------------------------------------
@@ -284,6 +337,11 @@ const glm::mat4& Node3d::getLocalModelMatrix() const
 glm::mat4 Node3d::getParentModelMatrix() const
 {
     return parentNode ? parentNode->modelMatrix : glm::mat4(1.0f);
+}
+
+glm::mat3 Node3d::getParentAxes() const
+{
+    return glm::mat3(getParentModelMatrix());
 }
 
 glm::mat4 Node3d::getInverseModelMatrix() const

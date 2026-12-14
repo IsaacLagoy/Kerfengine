@@ -22,4 +22,9 @@ void Camera3d::exitScene(Scene* scene)
     leaveScene(scene);
 }
 
+glm::mat3 Camera3d::getParentAxes() const
+{
+    return glm::mat3_cast(getParentRotation());
+}
+
 } // namespace kerf

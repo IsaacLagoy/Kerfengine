@@ -50,15 +50,21 @@ const Node3d& AbstractCamera::getNode() const
 
 glm::mat4 AbstractCamera::getView() const
 {
+    const glm::quat rotation = getParentRotation() * node.getRotation();
+    const glm::mat4 inverseRotation = glm::mat4_cast(glm::conjugate(glm::normalize(rotation)));
+    return glm::translate(inverseRotation, -node.getWorldPosition());
+}
+
+glm::quat AbstractCamera::getParentRotation() const
+{
     // adds up the turns instead of using getWorldRotation, which turns upside down under a parent mirrored in x
-    glm::quat rotation = node.getRotation();
+    glm::quat rotation(1.0f, 0.0f, 0.0f, 0.0f);
     for (const Node3d* parent = node.getParent(); parent; parent = parent->getParent())
     {
         rotation = parent->getRotation() * rotation;
     }
 
-    const glm::mat4 inverseRotation = glm::mat4_cast(glm::conjugate(glm::normalize(rotation)));
-    return glm::translate(inverseRotation, -node.getWorldPosition());
+    return glm::normalize(rotation);
 }
 
 void AbstractCamera::leaveScene(Scene* scene)
