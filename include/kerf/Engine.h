@@ -2,10 +2,10 @@
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
-#include <kerf/render/context/Context.h>
 #include <kerf/input/Mouse.h>
 #include <kerf/input/Keyboard.h>
 #include <kerf/render/pipeline/Target.h>
+#include <kerf/render/shared/Window.h>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -16,6 +16,7 @@ namespace kerf {
 class Scene;
 class Shader;
 class RenderSystem;
+class AbstractContext;
 
 class Engine {
 public:
@@ -26,7 +27,9 @@ public:
     };
 
 private:
-    Context context;
+    // the context draws to the window, so it is made after and destroyed before it
+    Window window;
+    std::unique_ptr<AbstractContext> context;
     Mouse mouse;
     Keyboard keyboard;
     std::unique_ptr<RenderSystem> renderer;
@@ -34,6 +37,11 @@ private:
     double previousTime = 0.0;
     float deltaTime = 0.0f;
     bool hasPreviousTime = false;
+
+    // frames and seconds since fps was last averaged
+    int fpsFrames = 0;
+    float fpsTime = 0.0f;
+    float fps = 0.0f;
 
     // what a window would show, only set when headless
     Target screen;
@@ -51,7 +59,6 @@ public:
     Engine& operator=(Engine&&) = delete;
 
     void setScene(Scene* scene);
-    void setClearColor(const glm::vec4& color);
     void setTitle(const std::string& title);
     void resize(int width, int height);
 
@@ -59,6 +66,9 @@ public:
     Mouse& getMouse();
     Keyboard& getKeyboard();
     float getDeltaTime() const;
+
+    // averaged over half a second, 0 until then
+    float getFPS() const;
     bool isHeadless() const;
 
     void scenePass(Target output);

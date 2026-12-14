@@ -10,12 +10,19 @@ endif()
 
 option(KERF_BUILD_EXAMPLES "Build Kerfengine demo executables" ${KERF_IS_TOP_LEVEL})
 option(KERF_BUILD_TESTS "Build the headless tests, run them with tests/run.sh or ctest" ${KERF_IS_TOP_LEVEL})
+option(KERF_USE_OPENGL "Draw with OpenGL" ON)
+option(KERF_USE_VULKAN "Draw with Vulkan, turn KERF_USE_OPENGL off with it" OFF)
 option(KERF_USE_SYSTEM_GLAD "Use a host-provided GLAD instead of vendored glad.c" OFF)
 option(KERF_BUILD_AUDIO_TOOLS "Fetch libogg and libvorbis to build kerf_oggenc for kerf_convert_audio" ON)
 option(KERF_ENABLE_SANITIZERS
     "Instrument with AddressSanitizer and UndefinedBehaviorSanitizer (runtime leaks and UB)"
     OFF
 )
+
+# the engine is built for one graphics API
+if((KERF_USE_OPENGL AND KERF_USE_VULKAN) OR NOT (KERF_USE_OPENGL OR KERF_USE_VULKAN))
+    message(FATAL_ERROR "Turn on exactly one of KERF_USE_OPENGL and KERF_USE_VULKAN")
+endif()
 
 if(KERF_IS_TOP_LEVEL AND NOT CMAKE_CONFIGURATION_TYPES)
     if(NOT CMAKE_BUILD_TYPE)
@@ -137,10 +144,9 @@ set(KERF_SOURCES
     src/render/pipeline/TargetSize.cpp
     src/render/pipeline/RenderPasses.cpp
     src/render/camera/Camera.cpp
-    src/render/context/Context.cpp
-    src/render/context/GLState.cpp
     src/render/material/AbstractModel.cpp
     src/render/material/Material.cpp
+    src/render/shared/Window.cpp
     src/resource/Font.cpp
     src/resource/FontServer.cpp
     src/resource/Mesh.cpp
@@ -155,8 +161,21 @@ set(KERF_SOURCES
     src/text/TextLayout.cpp
 )
 
+if(KERF_USE_OPENGL)
+    list(APPEND KERF_SOURCES
+        src/render/gl/Context.cpp
+        src/render/gl/GLState.cpp
+    )
+endif()
+
 add_library(kerf STATIC ${KERF_SOURCES})
 add_library(kerf::kerf ALIAS kerf)
+
+# PUBLIC so headers and games can check the API too
+target_compile_definitions(kerf PUBLIC
+    $<$<BOOL:${KERF_USE_OPENGL}>:KERF_USE_OPENGL>
+    $<$<BOOL:${KERF_USE_VULKAN}>:KERF_USE_VULKAN>
+)
 
 target_compile_features(kerf PUBLIC cxx_std_20)
 

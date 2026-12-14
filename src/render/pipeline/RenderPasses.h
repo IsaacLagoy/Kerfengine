@@ -8,7 +8,7 @@ namespace kerf {
 
 class Scene;
 class Shader;
-class Context;
+class AbstractContext;
 
 class RenderSystem {
 public:
@@ -29,7 +29,7 @@ public:
     );
 
     void present(
-        Context& context,
+        AbstractContext& context,
         Scene* scene,
         int windowWidth,
         int windowHeight,

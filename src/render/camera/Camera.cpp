@@ -15,13 +15,14 @@ Camera::Camera(int viewportWidth, int viewportHeight, float zoom) :
 
 Camera::~Camera() {}
 
-void Camera::resize(int viewportWidth, int viewportHeight)
+void Camera::resize(int viewportWidth, int viewportHeight, bool keepHeight)
 {
-    // only resize if the viewport has changed
-    if (this->viewportWidth == viewportWidth && this->viewportHeight == viewportHeight) return;
+    // only resize if the viewport or the fixed side has changed
+    if (this->viewportWidth == viewportWidth && this->viewportHeight == viewportHeight && this->keepHeight == keepHeight) return;
 
     this->viewportWidth = static_cast<float>(viewportWidth);
     this->viewportHeight = static_cast<float>(viewportHeight);
+    this->keepHeight = keepHeight;
     setAspect(this->viewportWidth / this->viewportHeight);
 }
 
@@ -119,7 +120,7 @@ glm::vec2 Camera::worldToScreen(const glm::vec2& world) const
 
 void Camera::updateProjection()
 {
-    const float halfW = 1.0f / zoom;
+    const float halfW = keepHeight ? aspect / zoom : 1.0f / zoom;
     const float halfH = halfW / aspect;
     proj = glm::ortho(-halfW, halfW, -halfH, halfH, near, far);
 }

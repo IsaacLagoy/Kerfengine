@@ -1,7 +1,7 @@
 #include "RenderPasses.h"
 
 #include <kerf/render/camera/Camera.h>
-#include <kerf/render/context/Context.h>
+#include <kerf/render/interface/AbstractContext.h>
 #include <kerf/resource/ObjServer.h>
 #include <kerf/resource/ShaderServer.h>
 #include <kerf/scene/Scene.h>
@@ -104,7 +104,8 @@ void RenderSystem::scenePass(
     output.ensureSize(framebufferWidth, framebufferHeight);
     Camera* camera = scene->getCamera();
     if (camera) {
-        camera->resize(output.width(), output.height());
+        const bool keepHeight = output.size().mode == TargetSize::Mode::FitHeight;
+        camera->resize(output.width(), output.height(), keepHeight);
     }
 
     output.beginOutput();
@@ -155,7 +156,7 @@ void RenderSystem::postPass(
 }
 
 void RenderSystem::present(
-    Context& context,
+    AbstractContext& context,
     Scene* scene,
     int windowWidth,
     int windowHeight,
@@ -178,8 +179,7 @@ void RenderSystem::present(
     }
     else
     {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, windowWidth, windowHeight);
+        context.bindBackBuffer();
     }
 
     GLfloat previousClear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -192,7 +192,7 @@ void RenderSystem::present(
     int vpY = 0;
     int vpW = windowWidth;
     int vpH = windowHeight;
-    if (fit == PresentFit::Letterbox || fit == PresentFit::Letterboy)
+    if (fit == PresentFit::Letterbox || fit == PresentFit::Pillarbox)
     {
         const float srcW = static_cast<float>(std::max(1, color.width()));
         const float srcH = static_cast<float>(std::max(1, color.height()));
@@ -233,7 +233,6 @@ void RenderSystem::present(
     if (screen)
     {
         screen.endOutput();
-        return;
     }
     context.swapBuffers();
 }

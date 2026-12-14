@@ -19,6 +19,9 @@ private:
     float viewportWidth = 1.0f;
     float viewportHeight = 1.0f;
 
+    // the view is 2 / zoom wide, or 2 / zoom tall when set
+    bool keepHeight = false;
+
     // where the rendered image lands in the window, in framebuffer pixels (x, y, width, height), top-left origin
     glm::vec4 screenRect = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
 
@@ -29,7 +32,7 @@ public:
     Camera(int viewportWidth, int viewportHeight, float zoom);
     ~Camera();
 
-    void resize(int viewportWidth, int viewportHeight);
+    void resize(int viewportWidth, int viewportHeight, bool keepHeight = false);
     void setScreenRect(float x, float y, float width, float height);
 
     void setAspect(float aspect);

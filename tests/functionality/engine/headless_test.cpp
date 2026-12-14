@@ -1,12 +1,18 @@
 #include "Harness.h"
 
+#include <kerf/render/gl/Context.h>
 #include <kerf/shared/Files.h>
 
 #include <cstdint>
 #include <fstream>
+#include <type_traits>
 
 using namespace kerf;
 using namespace kerf::test;
+
+// contexts are used and deleted through the interface
+static_assert(std::is_convertible_v<Context*, AbstractContext*>);
+static_assert(std::has_virtual_destructor_v<AbstractContext>);
 
 namespace {
 
@@ -94,6 +100,29 @@ TEST_CASE("a fixed update moves the scene by exactly that time")
     CHECK(mover->getX() == near(0.5f));
 }
 
+TEST_CASE("fps is averaged over half a second")
+{
+    // the engine is shared, so finish any average started by another test
+    TestApp app;
+    app.engine.update(0.5f);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        app.engine.update(0.125f);
+    }
+    CHECK(app.engine.getFPS() == near(8.0f));
+
+    // keeps the last average until the next one is ready
+    app.engine.update(0.25f);
+    CHECK(app.engine.getFPS() == near(8.0f));
+
+    // uneven frames are averaged, and frames without time are not counted
+    app.engine.update(0.0f);
+    app.engine.update(0.125f);
+    app.engine.update(0.125f);
+    CHECK(app.engine.getFPS() == near(6.0f));
+}
+
 TEST_CASE("the screen has the requested size, not the display's")
 {
     TestApp app({ .size = glm::ivec2(320, 200) });
@@ -108,14 +137,14 @@ TEST_CASE("the screen has the requested size, not the display's")
     CHECK(app.engine.readScreen().height == 50);
 }
 
-TEST_CASE("the screen shows letterbox bars and the mouse follows them")
+TEST_CASE("the screen shows pillarbox bars and the mouse follows them")
 {
     // a square image centered in a wide window
     TestApp app({ .size = glm::ivec2(400, 200) });
     const Target square(TargetSize::fromPixels(64, 64), Format::RGBA8, Filter::Nearest, "uColor");
     app.onRender = [&] {
         app.engine.scenePass(square);
-        app.engine.present(square, PresentFit::Letterboy, Filter::Nearest);
+        app.engine.present(square, PresentFit::Pillarbox, Filter::Nearest);
     };
     app.scene.addNode(makeSquare(RED));
 
@@ -131,6 +160,55 @@ TEST_CASE("the screen shows letterbox bars and the mouse follows them")
     app.mouse.moveTo(glm::vec2(0.9f, 0.9f));
     CHECK(button->getIsHovered());
     CHECK(app.engine.getMouse().getPosition() == near(glm::vec2(290.0f, 10.0f), 0.01f));
+}
+
+TEST_CASE("fit targets keep one side and show more of the other")
+{
+    // the fixed side is 100 pixels and 2 world units, whatever the window's shape
+    for (bool fitWidth : { true, false })
+    {
+        TestApp app;
+        const Target target(
+            fitWidth ? TargetSize::fitWidth(100) : TargetSize::fitHeight(100),
+            Format::RGBA8, Filter::Nearest, "uColor"
+        );
+        app.onRender = [&] {
+            app.engine.scenePass(target);
+            app.engine.present(target, PresentFit::Stretch, Filter::Nearest);
+        };
+        app.scene.addNode(makeSquare(RED, 0.25f));
+
+        for (const glm::ivec2& window : { glm::ivec2(400, 200), glm::ivec2(200, 400), glm::ivec2(300, 300) })
+        {
+            CAPTURE(fitWidth);
+            CAPTURE(window.x);
+            app.engine.resize(window.x, window.y);
+            app.step();
+
+            const float aspect = static_cast<float>(window.x) / static_cast<float>(window.y);
+            const glm::vec2 view = fitWidth ? glm::vec2(1.0f, 1.0f / aspect) : glm::vec2(aspect, 1.0f);
+            CHECK(target.width() == static_cast<int>(100.0f * view.x));
+            CHECK(target.height() == static_cast<int>(100.0f * view.y));
+            CHECK(app.camera.getWindowCorners().at("topRight") == near(view, 1e-4f));
+
+            // the square is not distorted, there are no bars and the mouse lines up
+            const PixelData image = target.readPlane("uColor");
+            const glm::ivec2 center(image.width / 2, image.height / 2);
+            for (const glm::ivec2& side : { glm::ivec2(1, 0), glm::ivec2(0, 1) })
+            {
+                const glm::ivec2 inside = center + side * 10;
+                const glm::ivec2 outside = center + side * 15;
+                CHECK(image.at(inside.x, inside.y) == near(RED, 0.01f));
+                CHECK(image.at(outside.x, outside.y) != near(RED, 0.01f));
+            }
+            CHECK(app.engine.readScreen().at(0, 0) != near(BLACK, 0.01f));
+            app.mouse.moveTo(view * 0.5f);
+            CHECK(app.engine.getMouse().getPosition() == near(glm::vec2(window) * glm::vec2(0.75f, 0.25f), 0.01f));
+        }
+    }
+
+    CHECK_THROWS(Target(TargetSize::fitWidth(0), Format::RGBA8, Filter::Nearest, "uColor"));
+    CHECK_THROWS(Target(TargetSize::fitHeight(-1), Format::RGBA8, Filter::Nearest, "uColor"));
 }
 
 TEST_CASE("reading a plane keeps what was drawn")

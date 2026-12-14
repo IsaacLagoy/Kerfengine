@@ -42,7 +42,7 @@ card->setLayer(2.0f);                     // another name for setZ
 - **2D nodes can tilt:** the 3D setters work on them too.
 
 ```cpp
-Camera camera(width, height, 0.5f); // zoom, the view is 2 / zoom wide
+Camera camera(width, height, 0.5f); // zoom, the view is 2 / zoom wide (tall with TargetSize::fitHeight)
 camera.setPosition(glm::vec2(1.0f, 0.0f));
 scene.setCamera(&camera);
 ```
@@ -162,10 +162,13 @@ cmake --build build --target kerf_glad       # vendored GLAD
 
 cmake -S . -B build -DKERF_BUILD_EXAMPLES=OFF
 cmake -S . -B build -DKERF_BUILD_TESTS=OFF
+cmake -S . -B build -DKERF_USE_OPENGL=OFF -DKERF_USE_VULKAN=ON   # not implemented yet
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DKERF_ENABLE_SANITIZERS=ON
 ```
 
 `KERF_BUILD_EXAMPLES` and `KERF_BUILD_TESTS` default **ON** when this repo is the CMake source root and **OFF** when it is `add_subdirectory`. The compile-commands symlink is top-level only; example asset copies run whenever examples are built.
+
+`KERF_USE_OPENGL` (**ON** by default) and `KERF_USE_VULKAN` pick the graphics API, turn on exactly one. Both are also C++ defines, so code for one API goes inside `#if defined(KERF_USE_OPENGL)` or `#if defined(KERF_USE_VULKAN)`.
 
 ```bash
 find ../src ../include -type f -exec wc -l {} +

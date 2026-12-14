@@ -6,7 +6,9 @@
 struct TargetSize {
     enum class Mode {
         Scale,
-        Pixels
+        Pixels,
+        FitWidth, // fixed pixel width, the height follows the window's aspect
+        FitHeight // fixed pixel height, the width follows the window's aspect
     };
 
     Mode mode = Mode::Scale;
@@ -21,4 +23,9 @@ struct TargetSize {
     // factories
     static TargetSize fromScale(float scale);
     static TargetSize fromPixels(int width, int height);
+
+    // present these with PresentFit::Stretch, they already match the window's aspect
+    // the camera then shows 2 / zoom of the world along the fixed side and more or less along the other
+    static TargetSize fitWidth(int width);
+    static TargetSize fitHeight(int height);
 };

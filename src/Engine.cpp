@@ -2,6 +2,7 @@
 
 #include "render/pipeline/RenderPasses.h"
 
+#include <kerf/render/interface/AbstractContext.h>
 #include <kerf/scene/Scene.h>
 #include <kerf/resource/ObjServer.h>
 #include <kerf/resource/ShaderServer.h>
@@ -12,6 +13,13 @@
 #include "EmbeddedMeshes.h"
 #include "EmbeddedImages.h"
 
+// the graphics API is picked in CMake
+#if defined(KERF_USE_OPENGL)
+#include <kerf/render/gl/Context.h>
+#elif defined(KERF_USE_VULKAN)
+#error "Kerfengine has no Vulkan context yet, build with KERF_USE_OPENGL"
+#endif
+
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -21,56 +29,18 @@ namespace kerf {
 
 namespace {
 
-const char* errorName(GLenum error)
-{
-    switch (error)
-    {
-        case GL_INVALID_ENUM: return "GL_INVALID_ENUM";
-        case GL_INVALID_VALUE: return "GL_INVALID_VALUE";
-        case GL_INVALID_OPERATION: return "GL_INVALID_OPERATION";
-        case GL_INVALID_FRAMEBUFFER_OPERATION: return "GL_INVALID_FRAMEBUFFER_OPERATION";
-        case GL_OUT_OF_MEMORY: return "GL_OUT_OF_MEMORY";
-        default: return "unknown error";
-    }
-}
-
-// takes every pending error so one failure does not repeat in the next check
-std::string takeErrors()
-{
-    std::string errors;
-    for (int i = 0; i < 16; ++i)
-    {
-        const GLenum error = glGetError();
-        if (error == GL_NO_ERROR)
-        {
-            break;
-        }
-        errors += std::string(errors.empty() ? "" : ", ") + errorName(error);
-    }
-    return errors;
-}
-
-void throwOnErrors(const std::string& where)
-{
-    const std::string errors = takeErrors();
-    if (!errors.empty())
-    {
-        throw std::runtime_error(ANSI_RED + "[Engine] OpenGL error " + where + ": " + errors + ANSI_RESET);
-    }
-}
-
-// runs a pass, when checked it tells errors from the pass apart from older ones
+// runs a pass, when headless it tells errors from the pass apart from older ones
 template <typename Pass>
-void runPass(bool checked, const char* name, Pass&& pass)
+void runPass(AbstractContext& context, bool headless, const char* name, Pass&& pass)
 {
-    if (checked)
+    if (headless)
     {
-        throwOnErrors(std::string("before ") + name);
+        context.checkErrors(std::string("before ") + name);
     }
     pass();
-    if (checked)
+    if (headless)
     {
-        throwOnErrors(std::string("in ") + name);
+        context.checkErrors(std::string("in ") + name);
     }
 }
 
@@ -81,23 +51,21 @@ CursorMode Engine::cursorMode = CursorMode::Normal;
 Engine::Engine(int width, int height) : Engine(width, height, Params{}) {}
 
 Engine::Engine(int width, int height, const Params& params) : 
-    context(width, height, true, params.headless), 
-    mouse(params.headless ? nullptr : context.getWindow()),
-    keyboard(params.headless ? nullptr : context.getWindow()),
+    window(width, height, true, params.headless),
+    context(std::make_unique<Context>(window)),
+    mouse(params.headless ? nullptr : window.getWindow()),
+    keyboard(params.headless ? nullptr : window.getWindow()),
     renderer(std::make_unique<RenderSystem>())
 {
     if (params.headless)
     {
-        // loading OpenGL can leave errors behind
-        takeErrors();
         mouse.setSimulatedWindowSize(glm::ivec2(width, height));
         screen = Target(TargetSize::fromScale(1.0f), Filter::Nearest, {
             TargetPlane("uScreen", Format::RGBA8, glm::vec4(0.0f), false)
         });
     }
 
-    context.setTitle("Kerfengine");
-    context.setClearColor(glm::vec4(0.12f, 0.12f, 0.14f, 1.0f));
+    window.setTitle("Kerfengine");
     ObjServer::loadMeshFromSource("unit", embedded::unit_obj);
     ShaderServer::loadShaderFromSource("default", embedded::default_vert, embedded::default_frag);
     ShaderServer::loadShaderFromSource("text", embedded::text_vert, embedded::text_frag);
@@ -111,6 +79,7 @@ Engine::Engine(int width, int height, const Params& params) :
 
 Engine::~Engine()
 {
+    context->finish();
     SoundServer::shutdown();
 }
 
@@ -126,7 +95,7 @@ CursorMode Engine::getCursor()
 
 void Engine::framebufferSize(int& width, int& height) const
 {
-    context.getFramebufferSize(width, height);
+    window.getFramebufferSize(width, height);
 }
 
 void Engine::setScene(Scene* scene)
@@ -134,19 +103,14 @@ void Engine::setScene(Scene* scene)
     this->scene = scene;
 }
 
-void Engine::setClearColor(const glm::vec4& color)
-{
-    context.setClearColor(color);
-}
-
 void Engine::setTitle(const std::string& title)
 {
-    context.setTitle(title);
+    window.setTitle(title);
 }
 
 void Engine::resize(int width, int height)
 {
-    context.resize(width, height);
+    window.resize(width, height);
     mouse.setSimulatedWindowSize(glm::ivec2(width, height));
 }
 
@@ -165,9 +129,14 @@ float Engine::getDeltaTime() const
     return deltaTime;
 }
 
+float Engine::getFPS() const
+{
+    return fps;
+}
+
 bool Engine::isHeadless() const
 {
-    return context.isHeadless();
+    return window.isHeadless();
 }
 
 void Engine::scenePass(Target output)
@@ -175,7 +144,7 @@ void Engine::scenePass(Target output)
     int width = 0;
     int height = 0;
     framebufferSize(width, height);
-    runPass(isHeadless(), "scenePass", [&] { renderer->scenePass(scene, width, height, output); });
+    runPass(*context, isHeadless(), "scenePass", [&] { renderer->scenePass(scene, width, height, output); });
 }
 
 void Engine::postPass(
@@ -187,7 +156,7 @@ void Engine::postPass(
     int width = 0;
     int height = 0;
     framebufferSize(width, height);
-    runPass(isHeadless(), "postPass", [&] {
+    runPass(*context, isHeadless(), "postPass", [&] {
         renderer->postPass(
             scene,
             width,
@@ -204,8 +173,8 @@ void Engine::present(Target color, PresentFit fit, Filter filter)
     int width = 0;
     int height = 0;
     framebufferSize(width, height);
-    runPass(isHeadless(), "present", [&] {
-        renderer->present(context, scene, width, height, color, fit, filter, screen);
+    runPass(*context, isHeadless(), "present", [&] {
+        renderer->present(*context, scene, width, height, color, fit, filter, screen);
     });
 }
 
@@ -231,6 +200,19 @@ void Engine::update(float dt)
 {
     deltaTime = dt;
 
+    // the first frame has no time to count
+    if (dt > 0.0f)
+    {
+        fpsTime += dt;
+        ++fpsFrames;
+    }
+    if (fpsTime >= 0.5f)
+    {
+        fps = static_cast<float>(fpsFrames) / fpsTime;
+        fpsTime = 0.0f;
+        fpsFrames = 0;
+    }
+
     mouse.applyCursor(cursorMode);
     if (!isHeadless())
     {
@@ -244,12 +226,12 @@ void Engine::update(float dt)
 
 bool Engine::shouldClose() const
 {
-    return context.shouldClose();
+    return window.shouldClose();
 }
 
 void Engine::close() const
 {
-    context.close();
+    window.close();
 }
 
 } // namespace kerf

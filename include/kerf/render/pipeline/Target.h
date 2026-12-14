@@ -27,7 +27,7 @@ class FrameBuffer;
 enum class PresentFit {
     Stretch,
     Letterbox, // fit window width; preserve aspect (bars top/bottom when needed)
-    Letterboy, // fit window height; preserve aspect (bars left/right when needed)
+    Pillarbox, // fit window height; preserve aspect (bars left/right when needed)
 };
 
 // ------------------------------------------------------------
@@ -121,6 +121,7 @@ public:
         return impl != other.impl; 
     }
 
+    const TargetSize& size() const;
     Filter filter() const;
     int width() const;
     int height() const;

@@ -27,3 +27,19 @@ TargetSize TargetSize::fromPixels(int width, int height)
     size.height = height;
     return size;
 }
+
+TargetSize TargetSize::fitWidth(int width)
+{
+    TargetSize size;
+    size.mode = Mode::FitWidth;
+    size.width = width;
+    return size;
+}
+
+TargetSize TargetSize::fitHeight(int height)
+{
+    TargetSize size;
+    size.mode = Mode::FitHeight;
+    size.height = height;
+    return size;
+}

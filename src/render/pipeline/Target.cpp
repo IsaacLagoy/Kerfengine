@@ -64,7 +64,10 @@ void validateSize(const TargetSize& size)
         return;
     }
 
-    if (size.width <= 0 || size.height <= 0)
+    // fit modes only set the fixed side
+    const bool needsWidth = size.mode != TargetSize::Mode::FitHeight;
+    const bool needsHeight = size.mode != TargetSize::Mode::FitWidth;
+    if ((needsWidth && size.width <= 0) || (needsHeight && size.height <= 0))
     {
         throw std::runtime_error(ANSI_RED + "[Target] pixel width and height must be positive" + ANSI_RESET);
     }
@@ -82,6 +85,17 @@ glm::ivec2 resolvePixels(const TargetSize& size, int framebufferWidth, int frame
             std::max(1, static_cast<int>(fbW * size.scale)),
             std::max(1, static_cast<int>(fbH * size.scale))
         );
+    }
+
+    // one side is fixed, the other keeps the window's aspect
+    const float fbAspect = static_cast<float>(fbW) / static_cast<float>(fbH);
+    if (size.mode == TargetSize::Mode::FitWidth)
+    {
+        return glm::ivec2(size.width, std::max(1, static_cast<int>(size.width / fbAspect + 0.5f)));
+    }
+    if (size.mode == TargetSize::Mode::FitHeight)
+    {
+        return glm::ivec2(std::max(1, static_cast<int>(size.height * fbAspect + 0.5f)), size.height);
     }
 
     return glm::ivec2(size.width, size.height);
@@ -360,6 +374,12 @@ Target::Target(TargetSize size, Format format, Filter filter, std::string name) 
     filter, 
     { TargetPlane{ std::move(name), format } }
 ) {}
+
+const TargetSize& Target::size() const
+{
+    require(*this);
+    return impl->size;
+}
 
 Filter Target::filter() const
 {

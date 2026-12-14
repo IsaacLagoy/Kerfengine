@@ -30,6 +30,12 @@ TEST_CASE("the view follows zoom and viewport")
     CHECK(camera.getNear() == -5.0f);
     CHECK(camera.getFar() == 10.0f);
     CHECK(camera.getProjection() == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
+
+    // the same size with the height kept instead, then back
+    camera.resize(1000, 500, true);
+    CHECK(camera.getProjection() == near(glm::ortho(-1.0f, 1.0f, -0.5f, 0.5f, -5.0f, 10.0f), 1e-5f));
+    camera.resize(1000, 500);
+    CHECK(camera.getProjection() == near(glm::ortho(-0.5f, 0.5f, -0.25f, 0.25f, -5.0f, 10.0f), 1e-5f));
 }
 
 TEST_CASE("a scene works without a camera")
