@@ -135,17 +135,16 @@ set(KERF_SOURCES
     src/node/drop/PullBack.cpp
     src/node/drop/StickyDrop.cpp
     src/node/drop/StickyDropAccordion.cpp
-    src/node/Model2d.cpp
-    src/node/Model3d.cpp
+    src/node/model/AbstractModel.cpp
+    src/node/model/Model2d.cpp
+    src/node/model/Model3d.cpp
     src/node/Node2d.cpp
     src/node/Node3d.cpp
     src/node/Textbox.cpp
-    src/physics/Solver.cpp
     src/render/buffer/FrameBuffer.cpp
     src/render/pipeline/Target.cpp
     src/render/pipeline/TargetSize.cpp
     src/render/pipeline/RenderPasses.cpp
-    src/render/material/AbstractModel.cpp
     src/render/material/Material.cpp
     src/render/shared/Viewport.cpp
     src/render/shared/Window.cpp

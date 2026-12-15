@@ -3,16 +3,10 @@
 #include <kerf/render/shared/Viewport.h>
 #include <kerf/scene/Scene.h>
 #include <kerf/shared/Const.h>
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace kerf {
-
-namespace {
-
-// rays flatter than this count as parallel to the z = 0 plane
-constexpr float MIN_SLOPE = 1e-6f;
-
-} // namespace
 
 AbstractCamera::AbstractCamera(Node3d& node, const Projection& projection) :
     node(node),
@@ -91,18 +85,7 @@ glm::vec2 AbstractCamera::screenToWorld(const Viewport& viewport, const glm::vec
 
 glm::vec3 AbstractCamera::screenToWorld3d(const Viewport& viewport, const glm::vec2& screen, float distance) const
 {
-    // everything at this distance shares the same clip z and w
-    const glm::mat4 matrix = projection->getMatrix(viewport);
-    const glm::vec4 ahead = matrix * glm::vec4(0.0f, 0.0f, -distance, 1.0f);
-    if (ahead.w <= 0.0f)
-    {
-        return glm::vec3(INFINITY_FLOAT);
-    }
-
-    // only x and y are unprojected, z is already known and would lose precision far away
-    const glm::vec2 ndc = viewport.screenToNdc(screen);
-    const glm::vec2 side(glm::inverse(matrix) * glm::vec4(ndc * ahead.w, ahead.z, ahead.w));
-    return glm::vec3(glm::inverse(getView()) * glm::vec4(side, -distance, 1.0f));
+    return ndcToWorld3d(viewport, viewport.screenToNdc(screen), distance);
 }
 
 glm::vec2 AbstractCamera::worldToScreen(const Viewport& viewport, const glm::vec3& world) const
@@ -130,6 +113,16 @@ std::map<std::string, glm::vec2> AbstractCamera::getWindowCorners(const Viewport
     };
 }
 
+std::map<std::string, glm::vec3> AbstractCamera::getWindowCorners3d(const Viewport& viewport, float distance) const
+{
+    return {
+        { "topLeft", ndcToWorld3d(viewport, glm::vec2(-1.0f, 1.0f), distance) },
+        { "topRight", ndcToWorld3d(viewport, glm::vec2(1.0f, 1.0f), distance) },
+        { "bottomLeft", ndcToWorld3d(viewport, glm::vec2(-1.0f, -1.0f), distance) },
+        { "bottomRight", ndcToWorld3d(viewport, glm::vec2(1.0f, -1.0f), distance) },
+    };
+}
+
 glm::vec4 AbstractCamera::worldToClip(const Viewport& viewport, const glm::vec3& world) const
 {
     return projection->getMatrix(viewport) * getView() * glm::vec4(world, 1.0f);
@@ -154,7 +147,8 @@ Ray AbstractCamera::ndcToRay(const Viewport& viewport, const glm::vec2& ndc) con
 glm::vec2 AbstractCamera::ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const
 {
     const Ray ray = ndcToRay(viewport, ndc);
-    if (glm::abs(ray.direction.z) < MIN_SLOPE)
+    // a ray parallel to the z = 0 plane never meets it
+    if (glm::abs(ray.direction.z) < glm::epsilon<float>())
     {
         return glm::vec2(INFINITY_FLOAT);
     }
@@ -167,6 +161,21 @@ glm::vec2 AbstractCamera::ndcToWorld(const Viewport& viewport, const glm::vec2& 
         return glm::vec2(INFINITY_FLOAT);
     }
     return world;
+}
+
+glm::vec3 AbstractCamera::ndcToWorld3d(const Viewport& viewport, const glm::vec2& ndc, float distance) const
+{
+    // everything at this distance shares the same clip z and w
+    const glm::mat4 matrix = projection->getMatrix(viewport);
+    const glm::vec4 ahead = matrix * glm::vec4(0.0f, 0.0f, -distance, 1.0f);
+    if (ahead.w <= 0.0f)
+    {
+        return glm::vec3(INFINITY_FLOAT);
+    }
+
+    // only x and y are unprojected, z is already known and would lose precision far away
+    const glm::vec2 side(glm::inverse(matrix) * glm::vec4(ndc * ahead.w, ahead.z, ahead.w));
+    return glm::vec3(glm::inverse(getView()) * glm::vec4(side, -distance, 1.0f));
 }
 
 } // namespace kerf

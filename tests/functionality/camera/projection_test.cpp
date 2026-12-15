@@ -210,6 +210,68 @@ TEST_CASE("the screen reaches any distance in front of the camera")
     }
 }
 
+TEST_CASE("the window corners at a distance in front of the camera")
+{
+    // an image with bars above and below, so the corners are not the window's
+    Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
+    viewport.setScreenRect(glm::vec4(0.0f, 100.0f, 800.0f, 400.0f));
+    const std::map<std::string, glm::vec2> screens = {
+        { "topLeft", glm::vec2(0.0f, 100.0f) },
+        { "topRight", glm::vec2(800.0f, 100.0f) },
+        { "bottomLeft", glm::vec2(0.0f, 500.0f) },
+        { "bottomRight", glm::vec2(800.0f, 500.0f) },
+    };
+
+    const glm::vec3 position(1.0f, -0.5f, 4.0f);
+    const glm::quat tilt = glm::angleAxis(0.7f, glm::normalize(glm::vec3(1.0f, 2.0f, 0.5f)));
+    const glm::vec3 forward = tilt * glm::vec3(0.0f, 0.0f, -1.0f);
+    const OrthographicProjection orthographic(0.5f);
+    const PerspectiveProjection perspective(FOV);
+    int index = 0;
+    for (const Projection* projection : std::initializer_list<const Projection*>{ &orthographic, &perspective })
+    {
+        ++index;
+        CAPTURE(index);
+
+        const Camera3d camera({ .position = position, .rotation = tilt, .projection = *projection });
+        for (float distance : { 0.5f, 3.0f, 200.0f })
+        {
+            CAPTURE(distance);
+            const float tolerance = 1e-4f * glm::max(distance, 10.0f);
+            const std::map<std::string, glm::vec3> corners = camera.getWindowCorners3d(viewport, distance);
+            REQUIRE(corners.size() == screens.size());
+            for (const auto& [key, screen] : screens)
+            {
+                CAPTURE(key);
+                const glm::vec3 corner = corners.at(key);
+                CHECK(corner == near(camera.screenToWorld3d(viewport, screen, distance), tolerance));
+                CHECK(glm::dot(corner - position, forward) == near(distance, tolerance));
+                CHECK(camera.worldToScreen(viewport, corner) == near(screen, 5e-2f));
+            }
+        }
+
+        // agrees with the z = 0 plane when it is straight ahead
+        const Camera3d straight({ .position = position, .projection = *projection });
+        const std::map<std::string, glm::vec2> flat = straight.getWindowCorners(viewport);
+        for (const auto& [key, corner] : straight.getWindowCorners3d(viewport, position.z))
+        {
+            CAPTURE(key);
+            CHECK(glm::vec2(corner) == near(flat.at(key), 1e-3f));
+        }
+    }
+
+    // a perspective camera sees nothing level with or behind it
+    const Camera3d camera({ .position = position, .rotation = tilt, .projection = perspective });
+    for (float distance : { 0.0f, -2.0f })
+    {
+        for (const auto& [key, corner] : camera.getWindowCorners3d(viewport, distance))
+        {
+            CAPTURE(key);
+            CHECK(isInfinite(corner));
+        }
+    }
+}
+
 TEST_CASE("the mouse gives a ray")
 {
     const Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);

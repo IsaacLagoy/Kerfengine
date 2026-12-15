@@ -87,6 +87,9 @@ public:
     // Corners of the presented image on the z = 0 plane, keyed "topLeft", "topRight", "bottomLeft", "bottomRight".
     std::map<std::string, glm::vec2> getWindowCorners(const Viewport& viewport) const;
 
+    // Corners of the presented image at a distance in front of the camera, keyed like getWindowCorners and infinite like screenToWorld3d.
+    std::map<std::string, glm::vec3> getWindowCorners3d(const Viewport& viewport, float distance) const;
+
 protected:
     // copies the projection, inherit from the node first so it outlives the camera
     AbstractCamera(Node3d& node, const Projection& projection);
@@ -103,6 +106,7 @@ private:
 
     Ray ndcToRay(const Viewport& viewport, const glm::vec2& ndc) const;
     glm::vec2 ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const;
+    glm::vec3 ndcToWorld3d(const Viewport& viewport, const glm::vec2& ndc, float distance) const;
 };
 
 } // namespace kerf

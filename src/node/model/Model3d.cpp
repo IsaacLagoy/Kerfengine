@@ -1,4 +1,4 @@
-#include <kerf/node/Model3d.h>
+#include <kerf/node/model/Model3d.h>
 
 
 namespace kerf {

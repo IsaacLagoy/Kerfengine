@@ -81,13 +81,23 @@ public:
     glm::vec2 getScreenPosition() const;
 
     // see AbstractCamera::screenToWorld, also infinite while the window has no size
-    glm::vec2 mouseWorld(const AbstractCamera& camera, const Viewport& viewport) const;
+    glm::vec2 mouseWorld(
+        const AbstractCamera& camera, 
+        const Viewport& viewport
+    ) const;
 
     // see AbstractCamera::screenToWorld3d, also infinite while the window has no size
-    glm::vec3 mouseWorld(const AbstractCamera& camera, const Viewport& viewport, float distance) const;
+    glm::vec3 mouseWorld(
+        const AbstractCamera& camera, 
+        const Viewport& viewport, 
+        float distance
+    ) const;
 
     // see AbstractCamera::screenToRay, infinite and without a direction while the window has no size, so it hits nothing
-    Ray mouseRay(const AbstractCamera& camera, const Viewport& viewport) const;
+    Ray mouseRay(
+        const AbstractCamera& camera, 
+        const Viewport& viewport
+    ) const;
 
     // button
     bool getLeftDown() const { return leftMouseDown; }

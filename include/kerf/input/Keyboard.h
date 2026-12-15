@@ -2,14 +2,14 @@
 
 #include <array>
 #include <GLFW/glfw3.h>
-#include <glm/glm.hpp>
 
 
 namespace kerf {
     
 class Keyboard {
 private:
-    GLFWwindow* window; // nullptr reads the simulated keys instead
+    // nullptr reads the simulated keys instead
+    GLFWwindow* window; 
 
     std::array<bool, GLFW_KEY_LAST + 1> keysSimulated{};
     std::array<bool, GLFW_KEY_LAST + 1> keysPressed{};

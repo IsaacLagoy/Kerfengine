@@ -1,4 +1,4 @@
-#include <kerf/render/material/AbstractModel.h>
+#include <kerf/node/model/AbstractModel.h>
 #include <kerf/render/material/Material.h>
 #include <kerf/resource/ShaderServer.h>
 #include <kerf/resource/ObjServer.h>

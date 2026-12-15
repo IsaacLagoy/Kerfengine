@@ -10,7 +10,8 @@ namespace kerf {
 // Window access
 // ---------------------------------------------------
 
-Mouse::State Mouse::readState() const {
+Mouse::State Mouse::readState() const 
+{
     if (!window)
     {
         return simulated;
@@ -28,7 +29,8 @@ Mouse::State Mouse::readState() const {
     return state;
 }
 
-glm::ivec2 Mouse::getWindowSize() const {
+glm::ivec2 Mouse::getWindowSize() const 
+{
     glm::ivec2 size = simulatedWindowSize;
     if (window)
     {
@@ -37,7 +39,8 @@ glm::ivec2 Mouse::getWindowSize() const {
     return size;
 }
 
-glm::ivec2 Mouse::getFramebufferSize() const {
+glm::ivec2 Mouse::getFramebufferSize() const 
+{
     glm::ivec2 size = simulatedWindowSize;
     if (window)
     {
@@ -46,15 +49,18 @@ glm::ivec2 Mouse::getFramebufferSize() const {
     return size;
 }
 
-glm::vec2 Mouse::clampToWindow(const glm::vec2& point) const {
+glm::vec2 Mouse::clampToWindow(const glm::vec2& point) const 
+{
     return glm::clamp(point, glm::vec2(0.0f), glm::vec2(getWindowSize()));
 }
 
-void Mouse::simulate(const State& state) {
+void Mouse::simulate(const State& state) 
+{
     simulated = state;
 }
 
-void Mouse::setSimulatedWindowSize(const glm::ivec2& size) {
+void Mouse::setSimulatedWindowSize(const glm::ivec2& size) 
+{
     simulatedWindowSize = size;
 }
 
@@ -66,7 +72,8 @@ Mouse::Mouse(GLFWwindow* window) : window(window) {}
 
 Mouse::~Mouse() {}
 
-void Mouse::applyCursor(CursorMode mode) {
+void Mouse::applyCursor(CursorMode mode) 
+{
     if (mode == appliedCursorMode) return;
 
     const bool wasCaptured = appliedCursorMode == CursorMode::Captured;
@@ -96,6 +103,7 @@ void Mouse::applyCursor(CursorMode mode) {
         case CursorMode::Invalid:
             throw std::runtime_error(ANSI_RED + "[Mouse] cannot apply CursorMode::Invalid" + ANSI_RESET);
     }
+
     if (window)
     {
         glfwSetInputMode(window, GLFW_CURSOR, glfwMode);
@@ -124,7 +132,8 @@ void Mouse::applyCursor(CursorMode mode) {
     appliedCursorMode = mode;
 }
 
-glm::vec2 Mouse::getScreenPosition() const {
+glm::vec2 Mouse::getScreenPosition() const 
+{
     const double mx = static_cast<double>(position.x);
     const double my = static_cast<double>(position.y);
 
@@ -142,7 +151,10 @@ glm::vec2 Mouse::getScreenPosition() const {
     );
 }
 
-glm::vec2 Mouse::mouseWorld(const AbstractCamera& camera, const Viewport& viewport) const {
+glm::vec2 Mouse::mouseWorld(
+    const AbstractCamera& camera, 
+    const Viewport& viewport
+) const {
     const glm::ivec2 windowSize = getWindowSize();
     if (windowSize.x <= 0 || windowSize.y <= 0)
     {
@@ -151,7 +163,11 @@ glm::vec2 Mouse::mouseWorld(const AbstractCamera& camera, const Viewport& viewpo
     return camera.screenToWorld(viewport, getScreenPosition());
 }
 
-glm::vec3 Mouse::mouseWorld(const AbstractCamera& camera, const Viewport& viewport, float distance) const {
+glm::vec3 Mouse::mouseWorld(
+    const AbstractCamera& camera, 
+    const Viewport& viewport, 
+    float distance
+) const {
     const glm::ivec2 windowSize = getWindowSize();
     if (windowSize.x <= 0 || windowSize.y <= 0)
     {
@@ -160,7 +176,10 @@ glm::vec3 Mouse::mouseWorld(const AbstractCamera& camera, const Viewport& viewpo
     return camera.screenToWorld3d(viewport, getScreenPosition(), distance);
 }
 
-Ray Mouse::mouseRay(const AbstractCamera& camera, const Viewport& viewport) const {
+Ray Mouse::mouseRay(
+    const AbstractCamera& camera, 
+    const Viewport& viewport
+) const {
     const glm::ivec2 windowSize = getWindowSize();
     if (windowSize.x <= 0 || windowSize.y <= 0)
     {
@@ -169,7 +188,8 @@ Ray Mouse::mouseRay(const AbstractCamera& camera, const Viewport& viewport) cons
     return camera.screenToRay(viewport, getScreenPosition());
 }
 
-void Mouse::update() {
+void Mouse::update() 
+{
     const State state = readState();
     const glm::vec2 raw = state.position;
     if (!virtualCursor)

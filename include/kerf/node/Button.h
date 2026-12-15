@@ -1,6 +1,6 @@
 #pragma once
 
-#include <kerf/node/Model2d.h>
+#include <kerf/node/model/Model2d.h>
 #include <kerf/shared/Structs.h>
 #include <kerf/surface/Surface.h>
 #include <functional>
