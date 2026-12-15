@@ -78,8 +78,8 @@ TEST_CASE("perspective frames layer 0 like orthographic")
 
                 CAPTURE(size);
                 CAPTURE(zoom);
-                CHECK(perspective.worldToScreen(viewport, world) == near(orthographic.worldToScreen(viewport, world), 1e-2f));
-                CHECK(perspective.getWindowCorners(viewport).at("topRight") == near(orthographic.getWindowCorners(viewport).at("topRight"), 1e-4f / zoom));
+                CHECK(perspective.planeToScreen(viewport, world) == near(orthographic.planeToScreen(viewport, world), 1e-2f));
+                CHECK(perspective.getPlaneCorners(viewport).at("topRight") == near(orthographic.getPlaneCorners(viewport).at("topRight"), 1e-4f / zoom));
             }
         }
     }
@@ -153,7 +153,7 @@ TEST_CASE("rays pass through what is under the pixel")
 
         for (const glm::vec2& screen : { glm::vec2(0.0f, 100.0f), glm::vec2(123.0f, 456.0f), glm::vec2(800.0f, 500.0f) })
         {
-            CHECK(camera.worldToScreen(viewport, camera.screenToWorld(viewport, screen)) == near(screen, 1e-2f));
+            CHECK(camera.planeToScreen(viewport, camera.screenToPlane(viewport, screen)) == near(screen, 1e-2f));
         }
     }
 }
@@ -188,11 +188,11 @@ TEST_CASE("the screen reaches any distance in front of the camera")
                 const float tolerance = 1e-4f * glm::max(distance, 10.0f);
 
                 // straight ahead in the middle of the image
-                CHECK(camera.screenToWorld3d(viewport, glm::vec2(400.0f, 300.0f), distance) == near(position + forward * distance, tolerance));
+                CHECK(camera.screenToWorld(viewport, glm::vec2(400.0f, 300.0f), distance) == near(position + forward * distance, tolerance));
 
                 for (const glm::vec2& screen : { glm::vec2(0.0f, 100.0f), glm::vec2(123.0f, 456.0f), glm::vec2(800.0f, 500.0f) })
                 {
-                    const glm::vec3 point = camera.screenToWorld3d(viewport, screen, distance);
+                    const glm::vec3 point = camera.screenToWorld(viewport, screen, distance);
                     CHECK(glm::dot(point - position, forward) == near(distance, tolerance));
                     CHECK(camera.worldToScreen(viewport, point) == near(screen, 5e-2f));
 
@@ -206,7 +206,7 @@ TEST_CASE("the screen reaches any distance in front of the camera")
         // agrees with the z = 0 plane when it is straight ahead
         const Camera3d straight({ .position = position, .projection = *projection });
         const glm::vec2 screen(123.0f, 456.0f);
-        CHECK(glm::vec2(straight.screenToWorld3d(viewport, screen, position.z)) == near(straight.screenToWorld(viewport, screen), 1e-3f));
+        CHECK(glm::vec2(straight.screenToWorld(viewport, screen, position.z)) == near(straight.screenToPlane(viewport, screen), 1e-3f));
     }
 }
 
@@ -238,13 +238,13 @@ TEST_CASE("the window corners at a distance in front of the camera")
         {
             CAPTURE(distance);
             const float tolerance = 1e-4f * glm::max(distance, 10.0f);
-            const std::map<std::string, glm::vec3> corners = camera.getWindowCorners3d(viewport, distance);
+            const std::map<std::string, glm::vec3> corners = camera.getWorldCorners(viewport, distance);
             REQUIRE(corners.size() == screens.size());
             for (const auto& [key, screen] : screens)
             {
                 CAPTURE(key);
                 const glm::vec3 corner = corners.at(key);
-                CHECK(corner == near(camera.screenToWorld3d(viewport, screen, distance), tolerance));
+                CHECK(corner == near(camera.screenToWorld(viewport, screen, distance), tolerance));
                 CHECK(glm::dot(corner - position, forward) == near(distance, tolerance));
                 CHECK(camera.worldToScreen(viewport, corner) == near(screen, 5e-2f));
             }
@@ -252,8 +252,8 @@ TEST_CASE("the window corners at a distance in front of the camera")
 
         // agrees with the z = 0 plane when it is straight ahead
         const Camera3d straight({ .position = position, .projection = *projection });
-        const std::map<std::string, glm::vec2> flat = straight.getWindowCorners(viewport);
-        for (const auto& [key, corner] : straight.getWindowCorners3d(viewport, position.z))
+        const std::map<std::string, glm::vec2> flat = straight.getPlaneCorners(viewport);
+        for (const auto& [key, corner] : straight.getWorldCorners(viewport, position.z))
         {
             CAPTURE(key);
             CHECK(glm::vec2(corner) == near(flat.at(key), 1e-3f));
@@ -264,7 +264,7 @@ TEST_CASE("the window corners at a distance in front of the camera")
     const Camera3d camera({ .position = position, .rotation = tilt, .projection = perspective });
     for (float distance : { 0.0f, -2.0f })
     {
-        for (const auto& [key, corner] : camera.getWindowCorners3d(viewport, distance))
+        for (const auto& [key, corner] : camera.getWorldCorners(viewport, distance))
         {
             CAPTURE(key);
             CHECK(isInfinite(corner));
@@ -290,7 +290,7 @@ TEST_CASE("the mouse gives a ray")
         const Camera3d camera({ .position = glm::vec3(1.0f, -0.5f, 4.0f), .rotation = tilt, .projection = *projection });
 
         const Ray ray = mouse.mouseRay(camera, viewport);
-        const glm::vec3 point = camera.screenToWorld3d(viewport, screen, 3.0f);
+        const glm::vec3 point = camera.screenToWorld(viewport, screen, 3.0f);
         const float distance = glm::dot(point - ray.origin, ray.direction);
         CHECK(distance > 0.0f);
         CHECK(ray.origin + ray.direction * distance == near(point, 1e-3f));
@@ -316,7 +316,7 @@ TEST_CASE("the mouse reaches any distance in front of the camera")
         {
             CAPTURE(distance);
             const glm::vec3 point = mouse.mouseWorld(*camera, viewport, distance);
-            CHECK(point == camera->screenToWorld3d(viewport, screen, distance));
+            CHECK(point == camera->screenToWorld(viewport, screen, distance));
             CHECK(camera->worldToScreen(viewport, point) == near(screen, 5e-2f));
         }
     }
@@ -337,7 +337,7 @@ TEST_CASE("the mouse is nowhere while the window has no size")
         CAPTURE(size);
         mouse.setSimulatedWindowSize(size);
         app.step();
-        CHECK(isInfinite(mouse.mouseWorld(app.camera, app.engine.getViewport())));
+        CHECK(isInfinite(mouse.mousePlane(app.camera, app.engine.getViewport())));
         CHECK(isInfinite(mouse.mouseWorld(app.camera, app.engine.getViewport(), 1.0f)));
         CHECK(!drag->getIsHovered());
     }
@@ -357,14 +357,14 @@ TEST_CASE("only perspective has a behind")
     for (float z : { 0.0f, -3.0f })
     {
         perspective.setZ(z);
-        CHECK(isInfinite(perspective.screenToWorld(viewport, screen)));
+        CHECK(isInfinite(perspective.screenToPlane(viewport, screen)));
         CHECK(isInfinite(perspective.worldToScreen(viewport, glm::vec3(0.1f, 0.2f, z))));
-        CHECK(isInfinite(perspective.getWindowCorners(viewport).at("topLeft")));
+        CHECK(isInfinite(perspective.getPlaneCorners(viewport).at("topLeft")));
         CHECK(!isInfinite(perspective.worldToScreen(viewport, glm::vec3(0.1f, 0.2f, z - 1.0f))));
     }
     for (float distance : { 0.0f, -2.0f })
     {
-        CHECK(isInfinite(perspective.screenToWorld3d(viewport, screen, distance)));
+        CHECK(isInfinite(perspective.screenToWorld(viewport, screen, distance)));
     }
 
     // layer 0 is outside of this clip range, but the mouse still lines up with every layer
@@ -372,9 +372,9 @@ TEST_CASE("only perspective has a behind")
     for (float z : { 0.0f, -3.0f, 50.0f })
     {
         orthographic.setZ(z);
-        CHECK(orthographic.screenToWorld(viewport, screen) == near(glm::vec2(0.5f, 0.25f)));
+        CHECK(orthographic.screenToPlane(viewport, screen) == near(glm::vec2(0.5f, 0.25f)));
         CHECK(orthographic.worldToScreen(viewport, glm::vec3(0.5f, 0.25f, 7.0f)) == near(screen, 1e-3f));
-        CHECK(orthographic.screenToWorld3d(viewport, screen, -2.0f) == near(glm::vec3(0.5f, 0.25f, z + 2.0f)));
+        CHECK(orthographic.screenToWorld(viewport, screen, -2.0f) == near(glm::vec3(0.5f, 0.25f, z + 2.0f)));
     }
 }
 

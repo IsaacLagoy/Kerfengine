@@ -215,6 +215,6 @@ TEST_CASE("a camera sees the target in the center of the image")
         Camera2d* camera = new Camera2d(OrthographicProjection(1.0f));
         parent.addChild(camera);
         camera->lookat2d(glm::vec2(0.3f, -0.4f));
-        CHECK(camera->worldToScreen(viewport, glm::vec2(0.3f, -0.4f)) == near(center + glm::vec2(200.0f, 0.0f), 0.1f));
+        CHECK(camera->planeToScreen(viewport, glm::vec2(0.3f, -0.4f)) == near(center + glm::vec2(200.0f, 0.0f), 0.1f));
     }
 }

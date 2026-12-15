@@ -115,7 +115,7 @@ TEST_CASE("a 2d camera moves, rolls and changes layers")
     CHECK(camera.getPosition() == glm::vec3(1.0f, 2.0f, 3.0f));
 
     // rolled to the left, so what is above it shows up on the right
-    CHECK(camera.worldToScreen(viewport, glm::vec2(1.0f, 2.5f)) == near(glm::vec2(600.0f, 200.0f), 1e-2f));
+    CHECK(camera.planeToScreen(viewport, glm::vec2(1.0f, 2.5f)) == near(glm::vec2(600.0f, 200.0f), 1e-2f));
 
     // moving keeps the layer
     camera.setRadians(0.0f);
@@ -125,13 +125,13 @@ TEST_CASE("a 2d camera moves, rolls and changes layers")
 
     // a layer further away makes layer 0 smaller, only in perspective
     const glm::vec2 point(-0.8f, 0.5f);
-    const glm::vec2 orthographic = camera.worldToScreen(viewport, point);
+    const glm::vec2 orthographic = camera.planeToScreen(viewport, point);
     camera.setLayer(6.0f);
-    CHECK(camera.worldToScreen(viewport, point) == near(orthographic, 1e-2f));
+    CHECK(camera.planeToScreen(viewport, point) == near(orthographic, 1e-2f));
     camera.setProjection(PerspectiveProjection(FOV));
-    const float far = camera.worldToScreen(viewport, point).x - 400.0f;
+    const float far = camera.planeToScreen(viewport, point).x - 400.0f;
     camera.setLayer(3.0f);
-    CHECK(camera.worldToScreen(viewport, point).x - 400.0f == near(2.0f * far, 1e-2f));
+    CHECK(camera.planeToScreen(viewport, point).x - 400.0f == near(2.0f * far, 1e-2f));
 }
 
 TEST_CASE("a 3d camera is placed and turned")
@@ -303,18 +303,18 @@ TEST_CASE("a turned camera still finds the mouse")
 
         // looking down by 45 degrees meets layer 0 three units lower
         camera.setRotation(glm::angleAxis(glm::radians(-45.0f), X_AXIS));
-        CHECK(camera.screenToWorld(viewport, center) == near(glm::vec2(1.0f, -2.5f)));
+        CHECK(camera.screenToPlane(viewport, center) == near(glm::vec2(1.0f, -2.5f)));
 
         // orthographic rays start 1000 units away, which costs some precision
         for (const glm::vec2& screen : { glm::vec2(0.0f), glm::vec2(123.0f, 45.0f), glm::vec2(800.0f, 400.0f) })
         {
-            CHECK(camera.worldToScreen(viewport, camera.screenToWorld(viewport, screen)) == near(screen, 5e-2f));
+            CHECK(camera.planeToScreen(viewport, camera.screenToPlane(viewport, screen)) == near(screen, 5e-2f));
         }
 
         // a roll turns the image the other way
         camera.setRotation(glm::angleAxis(glm::radians(90.0f), Z_AXIS));
         CHECK(camera.screenToRay(viewport, center).direction == near(glm::vec3(0.0f, 0.0f, -1.0f)));
-        CHECK(camera.worldToScreen(viewport, glm::vec2(1.0f, 0.7f)).x > center.x);
+        CHECK(camera.planeToScreen(viewport, glm::vec2(1.0f, 0.7f)).x > center.x);
 
         // along layer 0 nothing is under the mouse, on it or above it
         for (float z : { 0.0f, 3.0f })
@@ -323,13 +323,13 @@ TEST_CASE("a turned camera still finds the mouse")
             for (const glm::vec3& axis : { X_AXIS, Y_AXIS })
             {
                 camera.setRotation(glm::angleAxis(glm::radians(90.0f), axis));
-                CHECK(isInfinite(camera.screenToWorld(viewport, center)));
+                CHECK(isInfinite(camera.screenToPlane(viewport, center)));
             }
         }
 
         // facing away, only orthographic has no behind
         camera.setRotation(glm::angleAxis(glm::radians(180.0f), Y_AXIS));
-        CHECK(isInfinite(camera.screenToWorld(viewport, center)) == isPerspective);
+        CHECK(isInfinite(camera.screenToPlane(viewport, center)) == isPerspective);
     }
 }
 

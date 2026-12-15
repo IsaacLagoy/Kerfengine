@@ -151,7 +151,7 @@ glm::vec2 Mouse::getScreenPosition() const
     );
 }
 
-glm::vec2 Mouse::mouseWorld(
+glm::vec2 Mouse::mousePlane(
     const AbstractCamera& camera, 
     const Viewport& viewport
 ) const {
@@ -160,7 +160,7 @@ glm::vec2 Mouse::mouseWorld(
     {
         return glm::vec2(INFINITY_FLOAT);
     }
-    return camera.screenToWorld(viewport, getScreenPosition());
+    return camera.screenToPlane(viewport, getScreenPosition());
 }
 
 glm::vec3 Mouse::mouseWorld(
@@ -173,7 +173,7 @@ glm::vec3 Mouse::mouseWorld(
     {
         return glm::vec3(INFINITY_FLOAT);
     }
-    return camera.screenToWorld3d(viewport, getScreenPosition(), distance);
+    return camera.screenToWorld(viewport, getScreenPosition(), distance);
 }
 
 Ray Mouse::mouseRay(

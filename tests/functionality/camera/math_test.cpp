@@ -53,17 +53,17 @@ TEST_CASE("mouse picking")
     // an 800x400 image centered in an 800x600 window
     Viewport viewport(glm::ivec2(800, 400), Viewport::KeepDim::Width);
     viewport.setScreenRect(glm::vec4(0.0f, 100.0f, 800.0f, 400.0f));
-    CHECK(camera.screenToWorld(viewport, glm::vec2(400.0f, 300.0f)) == near(glm::vec2(0.0f)));
-    CHECK(camera.screenToWorld(viewport, glm::vec2(0.0f, 100.0f)) == near(glm::vec2(-2.0f, 1.0f)));
-    CHECK(camera.getWindowCorners(viewport).at("bottomRight") == near(glm::vec2(2.0f, -1.0f)));
+    CHECK(camera.screenToPlane(viewport, glm::vec2(400.0f, 300.0f)) == near(glm::vec2(0.0f)));
+    CHECK(camera.screenToPlane(viewport, glm::vec2(0.0f, 100.0f)) == near(glm::vec2(-2.0f, 1.0f)));
+    CHECK(camera.getPlaneCorners(viewport).at("bottomRight") == near(glm::vec2(2.0f, -1.0f)));
 
     camera.setPosition(glm::vec2(1.0f, -0.5f));
-    CHECK(camera.screenToWorld(viewport, glm::vec2(400.0f, 300.0f)) == near(glm::vec2(1.0f, -0.5f)));
+    CHECK(camera.screenToPlane(viewport, glm::vec2(400.0f, 300.0f)) == near(glm::vec2(1.0f, -0.5f)));
 
     // round trips with a moved camera
     for (const glm::vec2& screen : { glm::vec2(0.0f, 100.0f), glm::vec2(123.0f, 456.0f), glm::vec2(800.0f, 500.0f) })
     {
-        CHECK(camera.worldToScreen(viewport, camera.screenToWorld(viewport, screen)) == near(screen, 1e-2f));
+        CHECK(camera.planeToScreen(viewport, camera.screenToPlane(viewport, screen)) == near(screen, 1e-2f));
     }
 
     // buttons and drags are hit the same on every layer, also through a parent
@@ -79,7 +79,7 @@ TEST_CASE("mouse picking")
 
         const glm::vec2 center(drag->getWorldPosition());
         const auto mouse = [&](const glm::vec2& offset) {
-            return camera.screenToRay(viewport, camera.worldToScreen(viewport, center + offset));
+            return camera.screenToRay(viewport, camera.planeToScreen(viewport, center + offset));
         };
         drag->updateButton(0.016f, mouse(glm::vec2(2.0f)), false, false, false);
         CHECK(!drag->getIsHovered());

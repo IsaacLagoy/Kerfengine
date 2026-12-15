@@ -290,7 +290,7 @@ glm::vec4 TestApp::pixel(const glm::vec2& world)
 {
     draw();
     const PixelData screen = engine.readScreen();
-    const glm::ivec2 position(glm::floor(camera.worldToScreen(engine.getViewport(), world)));
+    const glm::ivec2 position(glm::floor(camera.planeToScreen(engine.getViewport(), world)));
     if (position.x < 0 || position.y < 0 || position.x >= screen.width || position.y >= screen.height)
     {
         throw std::out_of_range("pixel position is outside of the window");

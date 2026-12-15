@@ -67,28 +67,30 @@ public:
     // conversions, screen positions are framebuffer pixels with a top-left origin
     // ------------------------------------------------
 
+    // "plane" positions are 2d on the z = 0 plane, "world" positions are 3d anywhere
+
     // everything under the pixel, starting on the near plane
     Ray screenToRay(const Viewport& viewport, const glm::vec2& screen) const;
 
-    // on the z = 0 plane, infinite if the camera looks along it or a perspective camera does not see it there
-    glm::vec2 screenToWorld(const Viewport& viewport, const glm::vec2& screen) const;
+    // infinite if the camera looks along the plane or a perspective camera does not see it there
+    glm::vec2 screenToPlane(const Viewport& viewport, const glm::vec2& screen) const;
 
     // the point under the pixel at a distance in front of the camera, measured straight ahead and not along the ray
     // infinite if a perspective camera is given a distance that is not in front of it
-    glm::vec3 screenToWorld3d(const Viewport& viewport, const glm::vec2& screen, float distance) const;
+    glm::vec3 screenToWorld(const Viewport& viewport, const glm::vec2& screen, float distance) const;
+
+    // same as worldToScreen at z = 0
+    glm::vec2 planeToScreen(const Viewport& viewport, const glm::vec2& plane) const;
 
     // points behind the camera work too, perspective flips them to the opposite side of the image center
     // infinite if the point is level with a perspective camera, neither in front nor behind
     glm::vec2 worldToScreen(const Viewport& viewport, const glm::vec3& world) const;
 
-    // on the z = 0 plane
-    glm::vec2 worldToScreen(const Viewport& viewport, const glm::vec2& world) const;
+    // corners of the presented image like screenToPlane, keyed "topLeft", "topRight", "bottomLeft", "bottomRight"
+    std::map<std::string, glm::vec2> getPlaneCorners(const Viewport& viewport) const;
 
-    // Corners of the presented image on the z = 0 plane, keyed "topLeft", "topRight", "bottomLeft", "bottomRight".
-    std::map<std::string, glm::vec2> getWindowCorners(const Viewport& viewport) const;
-
-    // Corners of the presented image at a distance in front of the camera, keyed like getWindowCorners and infinite like screenToWorld3d.
-    std::map<std::string, glm::vec3> getWindowCorners3d(const Viewport& viewport, float distance) const;
+    // corners of the presented image like screenToWorld, keyed like getPlaneCorners
+    std::map<std::string, glm::vec3> getWorldCorners(const Viewport& viewport, float distance) const;
 
 protected:
     // copies the projection, inherit from the node first so it outlives the camera
@@ -105,8 +107,8 @@ private:
     glm::vec4 worldToClip(const Viewport& viewport, const glm::vec3& world) const;
 
     Ray ndcToRay(const Viewport& viewport, const glm::vec2& ndc) const;
-    glm::vec2 ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const;
-    glm::vec3 ndcToWorld3d(const Viewport& viewport, const glm::vec2& ndc, float distance) const;
+    glm::vec2 ndcToPlane(const Viewport& viewport, const glm::vec2& ndc) const;
+    glm::vec3 ndcToWorld(const Viewport& viewport, const glm::vec2& ndc, float distance) const;
 };
 
 } // namespace kerf

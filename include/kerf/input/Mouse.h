@@ -80,13 +80,13 @@ public:
     // in framebuffer pixels, which the conversions of the camera take
     glm::vec2 getScreenPosition() const;
 
-    // see AbstractCamera::screenToWorld, also infinite while the window has no size
-    glm::vec2 mouseWorld(
+    // see AbstractCamera::screenToPlane, also infinite while the window has no size
+    glm::vec2 mousePlane(
         const AbstractCamera& camera, 
         const Viewport& viewport
     ) const;
 
-    // see AbstractCamera::screenToWorld3d, also infinite while the window has no size
+    // see AbstractCamera::screenToWorld, also infinite while the window has no size
     glm::vec3 mouseWorld(
         const AbstractCamera& camera, 
         const Viewport& viewport, 

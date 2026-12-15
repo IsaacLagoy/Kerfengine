@@ -78,14 +78,19 @@ Ray AbstractCamera::screenToRay(const Viewport& viewport, const glm::vec2& scree
     return ndcToRay(viewport, viewport.screenToNdc(screen));
 }
 
-glm::vec2 AbstractCamera::screenToWorld(const Viewport& viewport, const glm::vec2& screen) const
+glm::vec2 AbstractCamera::screenToPlane(const Viewport& viewport, const glm::vec2& screen) const
 {
-    return ndcToWorld(viewport, viewport.screenToNdc(screen));
+    return ndcToPlane(viewport, viewport.screenToNdc(screen));
 }
 
-glm::vec3 AbstractCamera::screenToWorld3d(const Viewport& viewport, const glm::vec2& screen, float distance) const
+glm::vec3 AbstractCamera::screenToWorld(const Viewport& viewport, const glm::vec2& screen, float distance) const
 {
-    return ndcToWorld3d(viewport, viewport.screenToNdc(screen), distance);
+    return ndcToWorld(viewport, viewport.screenToNdc(screen), distance);
+}
+
+glm::vec2 AbstractCamera::planeToScreen(const Viewport& viewport, const glm::vec2& plane) const
+{
+    return worldToScreen(viewport, glm::vec3(plane, 0.0f));
 }
 
 glm::vec2 AbstractCamera::worldToScreen(const Viewport& viewport, const glm::vec3& world) const
@@ -98,28 +103,23 @@ glm::vec2 AbstractCamera::worldToScreen(const Viewport& viewport, const glm::vec
     return viewport.ndcToScreen(glm::vec2(clip) / clip.w);
 }
 
-glm::vec2 AbstractCamera::worldToScreen(const Viewport& viewport, const glm::vec2& world) const
-{
-    return worldToScreen(viewport, glm::vec3(world, 0.0f));
-}
-
-std::map<std::string, glm::vec2> AbstractCamera::getWindowCorners(const Viewport& viewport) const
+std::map<std::string, glm::vec2> AbstractCamera::getPlaneCorners(const Viewport& viewport) const
 {
     return {
-        { "topLeft", ndcToWorld(viewport, glm::vec2(-1.0f, 1.0f)) },
-        { "topRight", ndcToWorld(viewport, glm::vec2(1.0f, 1.0f)) },
-        { "bottomLeft", ndcToWorld(viewport, glm::vec2(-1.0f, -1.0f)) },
-        { "bottomRight", ndcToWorld(viewport, glm::vec2(1.0f, -1.0f)) },
+        { "topLeft", ndcToPlane(viewport, glm::vec2(-1.0f, 1.0f)) },
+        { "topRight", ndcToPlane(viewport, glm::vec2(1.0f, 1.0f)) },
+        { "bottomLeft", ndcToPlane(viewport, glm::vec2(-1.0f, -1.0f)) },
+        { "bottomRight", ndcToPlane(viewport, glm::vec2(1.0f, -1.0f)) },
     };
 }
 
-std::map<std::string, glm::vec3> AbstractCamera::getWindowCorners3d(const Viewport& viewport, float distance) const
+std::map<std::string, glm::vec3> AbstractCamera::getWorldCorners(const Viewport& viewport, float distance) const
 {
     return {
-        { "topLeft", ndcToWorld3d(viewport, glm::vec2(-1.0f, 1.0f), distance) },
-        { "topRight", ndcToWorld3d(viewport, glm::vec2(1.0f, 1.0f), distance) },
-        { "bottomLeft", ndcToWorld3d(viewport, glm::vec2(-1.0f, -1.0f), distance) },
-        { "bottomRight", ndcToWorld3d(viewport, glm::vec2(1.0f, -1.0f), distance) },
+        { "topLeft", ndcToWorld(viewport, glm::vec2(-1.0f, 1.0f), distance) },
+        { "topRight", ndcToWorld(viewport, glm::vec2(1.0f, 1.0f), distance) },
+        { "bottomLeft", ndcToWorld(viewport, glm::vec2(-1.0f, -1.0f), distance) },
+        { "bottomRight", ndcToWorld(viewport, glm::vec2(1.0f, -1.0f), distance) },
     };
 }
 
@@ -144,7 +144,7 @@ Ray AbstractCamera::ndcToRay(const Viewport& viewport, const glm::vec2& ndc) con
     };
 }
 
-glm::vec2 AbstractCamera::ndcToWorld(const Viewport& viewport, const glm::vec2& ndc) const
+glm::vec2 AbstractCamera::ndcToPlane(const Viewport& viewport, const glm::vec2& ndc) const
 {
     const Ray ray = ndcToRay(viewport, ndc);
     // a ray parallel to the z = 0 plane never meets it
@@ -163,7 +163,7 @@ glm::vec2 AbstractCamera::ndcToWorld(const Viewport& viewport, const glm::vec2& 
     return world;
 }
 
-glm::vec3 AbstractCamera::ndcToWorld3d(const Viewport& viewport, const glm::vec2& ndc, float distance) const
+glm::vec3 AbstractCamera::ndcToWorld(const Viewport& viewport, const glm::vec2& ndc, float distance) const
 {
     // everything at this distance shares the same clip z and w
     const glm::mat4 matrix = projection->getMatrix(viewport);

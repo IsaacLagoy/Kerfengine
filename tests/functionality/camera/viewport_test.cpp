@@ -34,7 +34,7 @@ TEST_CASE("a viewport needs a side to keep")
 
     const Camera2d camera(OrthographicProjection{1.0f});
     CHECK_THROWS_AS(camera.getProjection().getMatrix(viewport), std::runtime_error);
-    CHECK_THROWS_AS(camera.screenToWorld(viewport, glm::vec2(0.0f)), std::runtime_error);
+    CHECK_THROWS_AS(camera.screenToPlane(viewport, glm::vec2(0.0f)), std::runtime_error);
 
     viewport.setSize(glm::ivec2(200, 100), Viewport::KeepDim::Width);
     CHECK_NOTHROW(camera.getProjection().getMatrix(viewport));
@@ -50,10 +50,10 @@ TEST_CASE("one camera works with several viewports")
     Viewport minimap(glm::ivec2(100, 100), Viewport::KeepDim::Width);
     minimap.setScreenRect(glm::vec4(700.0f, 0.0f, 100.0f, 100.0f));
 
-    CHECK(camera.worldToScreen(main, glm::vec2(2.0f, 0.0f)) == near(glm::vec2(400.0f, 200.0f), 1e-3f));
-    CHECK(camera.worldToScreen(minimap, glm::vec2(2.0f, 0.0f)) == near(glm::vec2(750.0f, 50.0f), 1e-3f));
-    CHECK(camera.screenToWorld(main, glm::vec2(800.0f, 0.0f)) == near(glm::vec2(3.0f, 0.5f)));
-    CHECK(camera.screenToWorld(minimap, glm::vec2(800.0f, 0.0f)) == near(glm::vec2(3.0f, 1.0f)));
+    CHECK(camera.planeToScreen(main, glm::vec2(2.0f, 0.0f)) == near(glm::vec2(400.0f, 200.0f), 1e-3f));
+    CHECK(camera.planeToScreen(minimap, glm::vec2(2.0f, 0.0f)) == near(glm::vec2(750.0f, 50.0f), 1e-3f));
+    CHECK(camera.screenToPlane(main, glm::vec2(800.0f, 0.0f)) == near(glm::vec2(3.0f, 0.5f)));
+    CHECK(camera.screenToPlane(minimap, glm::vec2(800.0f, 0.0f)) == near(glm::vec2(3.0f, 1.0f)));
 }
 
 TEST_CASE("the engine tells its viewport what was drawn")
