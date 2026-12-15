@@ -84,7 +84,7 @@ public:
     // live
     virtual void update(float dt);
 
-    // used for click detection
+    // the 2d one takes a point on the z = 0 plane and leaves out how far it is from the plane of this node
     glm::vec3 pointToLocalSpace(const glm::vec3& point) const;
     glm::vec2 pointToLocalSpace(const glm::vec2& point) const;
 

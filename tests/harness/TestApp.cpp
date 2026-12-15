@@ -58,7 +58,7 @@ Engine& sharedEngine()
         TextureServer::setDuplicatePolicy(TextureServer::DuplicatePolicy::Ignore);
         FontServer::setDuplicatePolicy(FontServer::DuplicatePolicy::Ignore);
         SoundServer::setDuplicatePolicy(SoundServer::DuplicatePolicy::Ignore);
-        ColliderPolygon2DMeshServer::setDuplicatePolicy(ColliderPolygon2DMeshServer::DuplicatePolicy::Ignore);
+        MeshGeometryServer::setDuplicatePolicy(MeshGeometryServer::DuplicatePolicy::Ignore);
     }
     return *run.engine;
 }
@@ -72,16 +72,23 @@ TestMouse::TestMouse(TestApp& app) : app(app)
     state.position = AWAY;
 }
 
-void TestMouse::moveTo(const glm::vec2& world, int frames)
+void TestMouse::moveTo(const glm::vec3& world, int frames)
 {
-    const glm::vec2 start = state.position == AWAY ? world : app.camera.screenToWorld(app.engine.getViewport(), state.position);
+    const glm::vec2 start = state.position;
     for (int i = 1; i <= frames; ++i)
     {
-        const glm::vec2 next = glm::mix(start, world, static_cast<float>(i) / static_cast<float>(frames));
-        state.position = app.camera.worldToScreen(app.engine.getViewport(), next);
+        // looked up again each frame, the camera may move too
+        const AbstractCamera& camera = *app.scene.getCamera();
+        const glm::vec2 end = camera.worldToScreen(app.engine.getViewport(), world);
+        state.position = start == AWAY ? end : glm::mix(start, end, static_cast<float>(i) / static_cast<float>(frames));
         app.engine.getMouse().simulate(state);
         app.step();
     }
+}
+
+void TestMouse::moveTo(const glm::vec2& world, int frames)
+{
+    moveTo(glm::vec3(world, 0.0f), frames);
 }
 
 void TestMouse::leave()
@@ -101,19 +108,29 @@ void TestMouse::release(int button)
     set(button, false);
 }
 
-void TestMouse::click(const glm::vec2& world)
+void TestMouse::click(const glm::vec3& world)
 {
     moveTo(world);
     press();
     release();
 }
 
-void TestMouse::drag(const glm::vec2& from, const glm::vec2& to, int frames)
+void TestMouse::click(const glm::vec2& world)
+{
+    click(glm::vec3(world, 0.0f));
+}
+
+void TestMouse::drag(const glm::vec3& from, const glm::vec3& to, int frames)
 {
     moveTo(from);
     press();
     moveTo(to, frames);
     release();
+}
+
+void TestMouse::drag(const glm::vec2& from, const glm::vec2& to, int frames)
+{
+    drag(glm::vec3(from, 0.0f), glm::vec3(to, 0.0f), frames);
 }
 
 void TestMouse::set(int button, bool pressed)

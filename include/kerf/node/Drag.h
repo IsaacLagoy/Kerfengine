@@ -29,14 +29,14 @@ public:
         Material* material = nullptr;
         Shader* shader = nullptr;
 
-        // without a collider it is never hovered or clicked
-        Collider2D collider = Collider2D();
+        // without a surface it is never hovered or clicked
+        std::shared_ptr<const Surface> surface = nullptr;
 
         bool locked = false;
     };
 
 private:
-    glm::vec2 relativePosition = glm::vec2(0.0f); // world space
+    glm::vec3 relativePosition = glm::vec3(0.0f); // world space, from the node to the mouse
     glm::vec2 velocity = glm::vec2(0.0f); // world space, uses dt
     bool wasDragging = false;
     DropBase* parkedDrop = nullptr;
@@ -50,13 +50,13 @@ private:
 public:
     explicit Drag();
     explicit Drag(const Params& params);
-    Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider);
+    Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const std::shared_ptr<const Surface>& surface);
     ~Drag();
 
-    virtual void updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff) override;
+    virtual void updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff) override;
 
     // getters
-    const glm::vec2& getRelativePosition() const { return relativePosition; }
+    glm::vec2 getRelativePosition() const { return glm::vec2(relativePosition); }
     const glm::vec2& getVelocity() const { return velocity; }
 
     // setters
@@ -78,6 +78,9 @@ protected:
 
 private:
     bool isDragging() const;
+
+    // where the mouse is on the plane this drag moves in, empty if it does not point there
+    std::optional<glm::vec3> mouseOnLayer(const Ray& mouseRay) const;
 };
 
 } // namespace kerf

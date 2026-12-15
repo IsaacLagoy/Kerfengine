@@ -1,8 +1,11 @@
 #pragma once
 
 #include <kerf/node/Model2d.h>
-#include <kerf/physics/collision/Collider2D.h>
+#include <kerf/shared/Structs.h>
+#include <kerf/surface/Surface.h>
 #include <functional>
+#include <memory>
+#include <optional>
 
 namespace kerf {
 
@@ -31,12 +34,13 @@ public:
         Material* material = nullptr;
         Shader* shader = nullptr;
 
-        // without a collider it is never hovered or clicked
-        Collider2D collider = Collider2D();
+        // without a surface it is never hovered or clicked
+        std::shared_ptr<const Surface> surface = nullptr;
     };
 
 private:
-    Collider2D collider;
+    // surfaces never change, so buttons can share one
+    std::shared_ptr<const Surface> surface;
 
     std::function<void(float dt)> onDownCallback;
     std::function<void(float dt)> onUpCallback;
@@ -46,7 +50,9 @@ private:
     std::function<void(float dt)> onLeaveCallback;
 
     bool isDown = false;
-    bool isHovered = false;
+
+    // empty unless hovered
+    std::optional<RayHit> mouseHit;
 
     bool lockCallbacks = false;
 
@@ -70,21 +76,24 @@ public:
         Mesh* mesh, 
         Material* material, 
         Shader* shader, 
-        const Collider2D& collider
+        const std::shared_ptr<const Surface>& surface
     );
 
     ~Button();
 
-    virtual void updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff);
+    virtual void updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff);
 
     // ------------------------------------------------------------
     // Getters
     // ------------------------------------------------------------
 
-    const Collider2D& getCollider() const { return collider; }
+    const std::shared_ptr<const Surface>& getSurface() const { return surface; }
     bool getIsDown() const { return isDown; }
-    bool getIsHovered() const { return isHovered; }
+    bool getIsHovered() const { return mouseHit.has_value(); }
     bool getLockCallbacks() const { return lockCallbacks; }
+
+    // where the mouse is on the surface in world space, empty unless hovered
+    const std::optional<RayHit>& getMouseHit() const { return mouseHit; }
 
     // ------------------------------------------------------------
     // Setters

@@ -17,8 +17,9 @@ StickyDropAccordion::StickyDropAccordion(const Params& params) :
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .collider = params.collider,
+        .surface = params.surface,
         .locked = params.locked,
+        .length = params.length,
         .followSpeed = params.followSpeed,
         .capacity = params.capacity,
         .itemLayer = params.itemLayer,
@@ -33,11 +34,12 @@ StickyDropAccordion::StickyDropAccordion(
     Mesh* mesh,
     Material* material,
     Shader* shader,
-    const Collider2D& collider,
+    const std::shared_ptr<const Surface>& surface,
     float pullTime,
-    float followSpeed
+    float followSpeed,
+    float length
 ) :
-    DropAccordion(position, angle, scale, mesh, material, shader, collider, followSpeed),
+    DropAccordion(position, angle, scale, mesh, material, shader, surface, followSpeed, length),
     pullTime(PullBack(pullTime).getDuration())
 {}
 

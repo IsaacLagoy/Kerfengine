@@ -102,7 +102,7 @@ TEST_CASE("scene dump")
         .layer = 0.5f,
         .color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f),
         .mesh = TestApp::quad(),
-        .collider = Collider2D::box(2.0f, 2.0f),
+        .surface = std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)),
     });
     card->setName("card");
     hand->addChild(card);
@@ -117,7 +117,7 @@ TEST_CASE("scene dump")
         "  Node2d \"hand\"  pos (0.500, 0.000)  layer 1.000  px (600, 300)\n"
         "    Drag \"card\"  pos (0.500, 0.000)  layer 1.500  scale (0.100, 0.200, 1.000)  turn 90.000deg  px (600, 300)"
         "  color (1.000, 0.000, 0.000, 1.000)  [hovered]  [down]\n"
-        "  Button  pos (-1.000, 0.750)  layer 0.000  px (0, 0)  color (1.000, 1.000, 1.000, 1.000)  [no mesh]  [no collider]\n");
+        "  Button  pos (-1.000, 0.750)  layer 0.000  px (0, 0)  color (1.000, 1.000, 1.000, 1.000)  [no mesh]  [no surface]\n");
 }
 
 TEST_CASE("scene dump marks what is behind a perspective camera")

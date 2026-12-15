@@ -70,7 +70,7 @@ Shader* defaultShader()
 // presses the mouse on a node at the origin
 void press(Button* button)
 {
-    button->updateButton(DT, glm::vec2(0.0f), true, true, false);
+    button->updateButton(DT, { glm::vec3(0.0f, 0.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f) }, true, true, false);
 }
 
 } // namespace
@@ -139,14 +139,23 @@ TEST_CASE("positional constructors set every field")
     CHECK(solid.getShader() == shader);
 
     // buttons have no color argument and start out white
-    const Button button(position, 0.5f, scale, mesh, material, shader, Collider2D::box(6.0f, 7.0f));
+    const auto surface = std::make_shared<BoxSurface>(glm::vec3(6.0f, 7.0f, 0.0f));
+    const Button button(position, 0.5f, scale, mesh, material, shader, surface);
     CHECK(button.getModelMatrix() == matrix);
     CHECK(button.getColor() == glm::vec4(1.0f));
     CHECK(button.getMesh() == mesh);
     CHECK(button.getMaterial() == material);
     CHECK(button.getShader() == shader);
-    CHECK(button.getCollider().type == ColliderType::BOX);
-    CHECK(button.getCollider().boxShape.width == 6.0f);
+    CHECK(button.getSurface() == surface);
+    const DropAccordion row(position, 0.5f, scale, mesh, material, shader, surface, 2.0f, 6.0f);
+    CHECK(row.getSurface() == surface);
+    CHECK(row.getFollowSpeed() == 2.0f);
+    CHECK(row.getLength() == near(18.0f));
+    const StickyDropAccordion sticky(position, 0.5f, scale, mesh, material, shader, surface, 0.25f, 2.0f, 6.0f);
+    CHECK(sticky.getSurface() == surface);
+    CHECK(sticky.getPullTime() == 0.25f);
+    CHECK(sticky.getFollowSpeed() == 2.0f);
+    CHECK(sticky.getLength() == near(18.0f));
 
     const Textbox textbox(
         TextContent{}, position, 0.5f, glm::vec2(1.0f, 2.0f), glm::vec2(3.0f, 4.0f), glm::vec2(0.1f, 0.2f),
@@ -186,9 +195,9 @@ TEST_CASE_TEMPLATE("shared params", T, Model2d, Button, Drag, Textbox, Drop, Dro
     {
         params.mesh = TestApp::quad();
     }
-    if constexpr (requires { params.collider; })
+    if constexpr (requires { params.surface; })
     {
-        params.collider = Collider2D::box(6.0f, 7.0f);
+        params.surface = std::make_shared<BoxSurface>(glm::vec3(6.0f, 7.0f, 0.0f));
     }
     if constexpr (requires { params.locked; })
     {
@@ -207,11 +216,10 @@ TEST_CASE_TEMPLATE("shared params", T, Model2d, Button, Drag, Textbox, Drop, Dro
     {
         CHECK(node.getMesh() == params.mesh);
     }
-    if constexpr (requires { params.collider; })
+    if constexpr (requires { params.surface; })
     {
-        CHECK(node.getCollider().type == ColliderType::BOX);
-        CHECK(node.getCollider().boxShape.width == 6.0f);
-        CHECK(node.getCollider().boxShape.height == 7.0f);
+        CHECK(node.getSurface() == params.surface);
+        CHECK(plain.getSurface() == nullptr);
     }
     if constexpr (requires { params.locked; })
     {
@@ -227,17 +235,21 @@ TEST_CASE("drop params")
     CHECK(DropAccordion().getCapacity() == -1);
     CHECK(DropAccordion({ .capacity = -5 }).getCapacity() == -1);
     CHECK(DropAccordion().getItemLayer() == 1.0f);
+    CHECK(DropAccordion().getLength() == 2.0f);
+    CHECK(DropAccordion({ .scale = glm::vec2(-0.5f, 1.0f), .length = 3.0f }).getLength() == 1.5f);
     CHECK(StickyDrop().getPullTime() == 1.0f);
     CHECK(StickyDrop({ .pullTime = 0.25f }).getPullTime() == 0.25f);
     CHECK(StickyDrop({ .pullTime = 0.0f }).getPullTime() > 0.0f);
     CHECK(StickyDropAccordion().getPullTime() == 1.0f);
 
-    const DropAccordion row({ .followSpeed = 2.0f, .capacity = 3, .itemLayer = 4.0f });
+    const DropAccordion row({ .length = 5.0f, .followSpeed = 2.0f, .capacity = 3, .itemLayer = 4.0f });
+    CHECK(row.getLength() == 5.0f);
     CHECK(row.getFollowSpeed() == 2.0f);
     CHECK(row.getCapacity() == 3);
     CHECK(row.getItemLayer() == 4.0f);
 
-    const StickyDropAccordion sticky({ .followSpeed = 2.0f, .capacity = 3, .itemLayer = 4.0f, .pullTime = 0.5f });
+    const StickyDropAccordion sticky({ .length = 5.0f, .followSpeed = 2.0f, .capacity = 3, .itemLayer = 4.0f, .pullTime = 0.5f });
+    CHECK(sticky.getLength() == 5.0f);
     CHECK(sticky.getFollowSpeed() == 2.0f);
     CHECK(sticky.getCapacity() == 3);
     CHECK(sticky.getItemLayer() == 4.0f);
@@ -255,7 +267,7 @@ TEST_CASE("drop params")
     CHECK(!single->insertDrag(second));
 }
 
-TEST_CASE("nodes without a collider are never hit")
+TEST_CASE("nodes without a surface are never hit")
 {
     TestApp app;
     int presses = 0;
@@ -272,16 +284,13 @@ TEST_CASE("nodes without a collider are never hit")
     CHECK(presses == 0);
     CHECK(app.scene.getSelectedDrag() == nullptr);
     app.step();
-
-    // asking the collider itself is still an error
-    CHECK_THROWS_AS(Collider2D().isPointInside(glm::vec2(0.0f)), std::runtime_error);
 }
 
 TEST_CASE("a locked drag is hovered but not picked up")
 {
     TestApp app;
-    Drag* locked = new Drag({ .collider = Collider2D::box(1.0f, 1.0f), .locked = true });
-    Drag* loose = new Drag({ .collider = Collider2D::box(1.0f, 1.0f) });
+    Drag* locked = new Drag({ .surface = std::make_shared<BoxSurface>(glm::vec3(1.0f, 1.0f, 0.0f)), .locked = true });
+    Drag* loose = new Drag({ .surface = std::make_shared<BoxSurface>(glm::vec3(1.0f, 1.0f, 0.0f)) });
     app.scene.addNode(locked);
     app.scene.addNode(loose);
 

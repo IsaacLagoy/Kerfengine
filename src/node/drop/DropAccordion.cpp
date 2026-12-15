@@ -27,9 +27,10 @@ DropAccordion::DropAccordion(const Params& params) :
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .collider = params.collider,
+        .surface = params.surface,
         .locked = params.locked,
     }),
+    length(params.length),
     followSpeed(params.followSpeed),
     itemLayer(params.itemLayer)
 {
@@ -43,10 +44,12 @@ DropAccordion::DropAccordion(
     Mesh* mesh,
     Material* material,
     Shader* shader,
-    const Collider2D& collider,
-    float followSpeed
+    const std::shared_ptr<const Surface>& surface,
+    float followSpeed,
+    float length
 ) :
-    DropBase(position, angle, scale, mesh, material, shader, collider),
+    DropBase(position, angle, scale, mesh, material, shader, surface),
+    length(length),
     followSpeed(followSpeed)
 {}
 
@@ -60,11 +63,10 @@ DropAccordion::~DropAccordion()
     pending = nullptr;
 }
 
-void DropAccordion::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff)
+void DropAccordion::updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff)
 {
     // may claim on release, which calls accept()
-    lastMouse = mousePosition;
-    Button::updateButton(dt, mousePosition, mouseDown, mousePressed, forceOff);
+    Button::updateButton(dt, mouseRay, mouseDown, mousePressed, forceOff);
 
     // cards in the user's hand leave the row, unless this row keeps them
     // (copy first: releasing erases from items)
@@ -92,7 +94,7 @@ void DropAccordion::updateButton(float dt, const glm::vec2& mousePosition, bool 
         if (getIsHovered() && wouldClaim(held))
         {
             pending = held;
-            pendingIndex = slotUnder(mousePosition, held);
+            pendingIndex = slotUnder(glm::vec2(getMouseHit()->position), held);
         }
         else if (home >= 0)
         {
@@ -177,14 +179,15 @@ bool DropAccordion::canAccept(const Drag* incoming) const
 
 void DropAccordion::accept(Drag* incoming)
 {
-    // commit what the preview showed; fall back to the cursor if it was never pending
+    // commit what the preview showed; fall back to the cursor, or the end, if it was never pending
     int index = (incoming == pending) ? pendingIndex : -1;
 
     // still listed here (this row kept it while carried): move it instead
     forgetDrag(incoming);
     if (index < 0)
     {
-        index = slotUnder(lastMouse, nullptr);
+        const std::optional<RayHit>& hit = getMouseHit();
+        index = hit ? slotUnder(glm::vec2(hit->position), nullptr) : static_cast<int>(items.size());
     }
 
     // glide in from wherever it was released
@@ -234,14 +237,7 @@ bool DropAccordion::insertDrag(Drag* drag, int index)
 
 float DropAccordion::getLength() const
 {
-    const Collider2D& collider = getCollider();
-    const float scaleX = std::abs(getWorldScale().x);
-
-    if (collider.type == ColliderType::BOX)
-    {
-        return collider.boxShape.width * scaleX;
-    }
-    return 2.0f * scaleX;
+    return length * std::abs(getWorldScale().x);
 }
 
 glm::vec2 DropAccordion::axis() const

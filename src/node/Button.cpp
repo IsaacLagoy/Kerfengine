@@ -17,7 +17,7 @@ Button::Button(const Params& params) :
         .material = params.material,
         .shader = params.shader,
     }),
-    collider(params.collider)
+    surface(params.surface)
 {}
 
 Button::Button(
@@ -27,10 +27,10 @@ Button::Button(
     Mesh* mesh,
     Material* material,
     Shader* shader,
-    const Collider2D& collider
+    const std::shared_ptr<const Surface>& surface
 ) :
     Model2d(position, angle, scale, glm::vec4(1.0f), mesh, material, shader),
-    collider(collider)
+    surface(surface)
 {}
 
 Button::~Button()
@@ -38,10 +38,10 @@ Button::~Button()
     unlinkButton();
 }
 
-void Button::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff)
+void Button::updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff)
 {
     bool wasDown = isDown;
-    bool wasHovered = isHovered;
+    bool wasHovered = getIsHovered();
 
     // forced off
     if (forceOff)
@@ -50,9 +50,9 @@ void Button::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDo
         mousePressed = false;
     }
 
-    // nothing to hit without a collider
-    const bool hasCollider = collider.type != ColliderType::INVALID;
-    isHovered = !forceOff && hasCollider && collider.isPointInside(pointToLocalSpace(mousePosition));
+    // nothing to hit without a surface
+    mouseHit = !forceOff && surface ? surface->raycast(mouseRay, getModelMatrix()) : std::nullopt;
+    const bool isHovered = getIsHovered();
 
     isDown = shouldBeDown(wasDown, isHovered, mouseDown, mousePressed);
     const bool isPressed = isHovered && mousePressed;

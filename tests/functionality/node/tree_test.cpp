@@ -24,7 +24,7 @@ Button* makeButton(const glm::vec2& position)
     return new Button({
         .position = position,
         .scale = glm::vec2(0.1f),
-        .collider = Collider2D::box(1.0f, 1.0f),
+        .surface = std::make_shared<BoxSurface>(glm::vec3(1.0f, 1.0f, 0.0f)),
     });
 }
 
@@ -422,7 +422,7 @@ TEST_CASE("transforms")
         Scene scene;
         Node2d* parent = new Node2d(glm::vec2(1.0f, 0.5f), 0.5f, glm::vec2(0.5f, 2.0f));
         parent->setLayer(1.0f);
-        Drag* drag = new Drag(glm::vec2(0.2f, 0.1f), 0.3f, glm::vec2(0.1f), nullptr, nullptr, nullptr, Collider2D::box(1.0f, 1.0f));
+        Drag* drag = new Drag(glm::vec2(0.2f, 0.1f), 0.3f, glm::vec2(0.1f), nullptr, nullptr, nullptr, std::make_shared<BoxSurface>(glm::vec3(1.0f, 1.0f, 0.0f)));
         drag->setLayer(0.7f);
         parent->addChild(drag);
         scene.addNode(parent);
@@ -433,7 +433,7 @@ TEST_CASE("transforms")
         for (int i = 0; i < 10; ++i)
         {
             const glm::vec2 offset = static_cast<float>(i) * glm::vec2(0.1f, -0.05f);
-            drag->updateButton(0.016f, glm::vec2(start) + offset, false, true, false);
+            drag->updateButton(0.016f, { glm::vec3(glm::vec2(start) + offset, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f) }, false, true, false);
             CHECK(drag->getWorldPosition() == near(start + glm::vec3(offset, 0.0f)));
         }
         CHECK(drag->getRotation() == rotation);

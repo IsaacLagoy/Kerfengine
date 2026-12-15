@@ -17,13 +17,13 @@ DropBase::DropBase(const Params& params) :
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .collider = params.collider,
+        .surface = params.surface,
     }),
     locked(params.locked)
 {}
 
-DropBase::DropBase(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : Button(position, angle, scale, mesh, material, shader, collider)
+DropBase::DropBase(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const std::shared_ptr<const Surface>& surface)
+    : Button(position, angle, scale, mesh, material, shader, surface)
 {}
 
 bool DropBase::isLocked() const

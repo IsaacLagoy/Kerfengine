@@ -118,7 +118,7 @@ void describe(std::ostream& out, const Node3d& node, const AbstractCamera* camer
     if (const auto* button = dynamic_cast<const Button*>(&node))
     {
         out << (button->getIsHovered() ? "  [hovered]" : "") << (button->getIsDown() ? "  [down]" : "");
-        out << (button->getCollider().type == ColliderType::INVALID ? "  [no collider]" : "");
+        out << (button->getSurface() ? "" : "  [no surface]");
     }
     if (const auto* drag = dynamic_cast<const Drag*>(&node))
     {

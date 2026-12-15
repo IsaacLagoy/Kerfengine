@@ -148,7 +148,7 @@ TEST_CASE("the screen shows pillarbox bars and the mouse follows them")
     };
     app.scene.addNode(makeSquare(RED));
 
-    Button* button = new Button({ .position = glm::vec2(0.9f, 0.9f), .collider = Collider2D::box(0.2f, 0.2f) });
+    Button* button = new Button({ .position = glm::vec2(0.9f, 0.9f), .surface = std::make_shared<BoxSurface>(glm::vec3(0.2f, 0.2f, 0.0f)) });
     app.scene.addNode(button);
     app.step();
 

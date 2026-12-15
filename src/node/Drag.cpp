@@ -17,13 +17,13 @@ Drag::Drag(const Params& params) :
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .collider = params.collider,
+        .surface = params.surface,
     }),
     locked(params.locked)
 {}
 
-Drag::Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : Button(position, angle, scale, mesh, material, shader, collider)
+Drag::Drag(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const std::shared_ptr<const Surface>& surface)
+    : Button(position, angle, scale, mesh, material, shader, surface)
 {}
 
 Drag::~Drag()
@@ -36,11 +36,11 @@ Drag::~Drag()
     }
 }
 
-void Drag::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff)
+void Drag::updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff)
 {
     // Hit-test while locked (hover only); locked drags cannot be picked up in onDown.
     // Do not clear selectedDrag: another drag may be picked up during the return.
-    Button::updateButton(dt, mousePosition, mouseDown, mousePressed, forceOff);
+    Button::updateButton(dt, mouseRay, mouseDown, mousePressed, forceOff);
 
     if (locked)
     {
@@ -58,17 +58,41 @@ void Drag::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown
         return;
     }
 
-    const glm::vec2 current = glm::vec2(getWorldPosition());
+    // stays in hand but does not move while the mouse points past its plane
+    const std::optional<glm::vec3> mouse = mouseOnLayer(mouseRay);
+    if (!mouse)
+    {
+        velocity = glm::vec2(0.0f);
+        return;
+    }
+
+    const glm::vec3 current = getWorldPosition();
     if (!wasDragging)
     {
         // grab offset in world space, first frame has no previous mouse sample
-        relativePosition = mousePosition - current;
+        relativePosition = *mouse - current;
     }
 
-    const glm::vec2 target = mousePosition - relativePosition;
-    velocity = target - current;
-    setWorldPosition(target);
+    // only x and y are set, so rounding never moves it off its layer
+    const glm::vec3 target = *mouse - relativePosition;
+    velocity = glm::vec2(target - current);
+    setPosition(glm::vec2(glm::inverse(getParentModelMatrix()) * glm::vec4(target, 1.0f)));
     wasDragging = true;
+}
+
+std::optional<glm::vec3> Drag::mouseOnLayer(const Ray& mouseRay) const
+{
+    // x and y of the parent span the plane, a tilt of the drag itself does not matter
+    const glm::mat3 parent(getParentModelMatrix());
+    const glm::vec3 normal = glm::cross(parent[0], parent[1]);
+    const float distance = glm::dot(getWorldPosition() - mouseRay.origin, normal) / glm::dot(mouseRay.direction, normal);
+
+    // also false for nan, when the parent is scaled to zero
+    if (!(distance >= 0.0f && distance < INFINITY_FLOAT) || glm::determinant(parent) == 0.0f)
+    {
+        return std::nullopt;
+    }
+    return mouseRay.origin + mouseRay.direction * distance;
 }
 
 void Drag::setOnDropCallback(const std::function<void(float)>& callback)

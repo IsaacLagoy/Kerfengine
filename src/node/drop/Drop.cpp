@@ -8,8 +8,8 @@ Drop::Drop() : Drop(Params{}) {}
 
 Drop::Drop(const Params& params) : DropBase(params) {}
 
-Drop::Drop(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const Collider2D& collider)
-    : DropBase(position, angle, scale, mesh, material, shader, collider)
+Drop::Drop(const glm::vec2& position, float angle, const glm::vec2& scale, Mesh* mesh, Material* material, Shader* shader, const std::shared_ptr<const Surface>& surface)
+    : DropBase(position, angle, scale, mesh, material, shader, surface)
 {}
 
 Drop::~Drop()
@@ -43,9 +43,9 @@ void Drop::accept(Drag* incoming)
     placeDrag(incoming, glm::vec2(getWorldPosition()));
 }
 
-void Drop::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff)
+void Drop::updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff)
 {
-    Button::updateButton(dt, mousePosition, mouseDown, mousePressed, forceOff);
+    Button::updateButton(dt, mouseRay, mouseDown, mousePressed, forceOff);
 
     if (!drag)
     {

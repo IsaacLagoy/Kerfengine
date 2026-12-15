@@ -161,6 +161,11 @@ glm::vec3 Mouse::mouseWorld(const AbstractCamera& camera, const Viewport& viewpo
 }
 
 Ray Mouse::mouseRay(const AbstractCamera& camera, const Viewport& viewport) const {
+    const glm::ivec2 windowSize = getWindowSize();
+    if (windowSize.x <= 0 || windowSize.y <= 0)
+    {
+        return { .origin = glm::vec3(INFINITY_FLOAT), .direction = glm::vec3(0.0f) };
+    }
     return camera.screenToRay(viewport, getScreenPosition());
 }
 

@@ -92,7 +92,7 @@ TEST_CASE("a camera is ready as soon as the scene switches to it")
         app.engine.present(square, PresentFit::Pillarbox);
     };
 
-    Button* button = new Button({ .position = glm::vec2(5.9f, 0.9f), .collider = Collider2D::box(0.2f, 0.2f) });
+    Button* button = new Button({ .position = glm::vec2(5.9f, 0.9f), .surface = std::make_shared<BoxSurface>(glm::vec3(0.2f, 0.2f, 0.0f)) });
     app.scene.addNode(button);
     Camera2d* second = new Camera2d(OrthographicProjection(1.0f));
     second->setPosition(glm::vec2(5.0f, 0.0f));

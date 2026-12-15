@@ -344,7 +344,7 @@ TEST_CASE("a camera on a moving node is drawn and keeps the mouse in place")
     // one square in the world and one fixed to the camera
     app.scene.addNode(makeSquare(glm::vec2(3.0f, 1.0f), RED));
     app.camera.addChild(makeSquare(glm::vec2(1.0f, 0.5f), GREEN));
-    Button* button = new Button({ .position = glm::vec2(3.0f, 1.0f), .collider = Collider2D::box(0.2f, 0.2f) });
+    Button* button = new Button({ .position = glm::vec2(3.0f, 1.0f), .surface = std::make_shared<BoxSurface>(glm::vec3(0.2f, 0.2f, 0.0f)) });
     app.scene.addNode(button);
 
     player->setPosition(glm::vec2(3.0f, 1.0f));

@@ -35,10 +35,6 @@
 #include <kerf/node/Node3d.h>
 #include <kerf/node/Textbox.h>
 
-// physics
-#include <kerf/physics/collision/Collider2D.h>
-#include <kerf/physics/collision/ColliderPolygon2DMesh.h>
-
 // render
 #include <kerf/render/buffer/FrameBuffer.h>
 // don't add context
@@ -52,6 +48,8 @@
 #include <kerf/resource/Font.h>
 #include <kerf/resource/FontServer.h>
 #include <kerf/resource/Mesh.h>
+#include <kerf/resource/MeshGeometry.h>
+#include <kerf/resource/MeshGeometryServer.h>
 #include <kerf/resource/ObjServer.h>
 #include <kerf/resource/ShaderServer.h>
 #include <kerf/resource/Sound.h>
@@ -62,6 +60,9 @@
 // scene
 #include <kerf/scene/InputScope.h>
 #include <kerf/scene/Scene.h>
+
+// surfaces
+#include <kerf/surface/Surface.h>
 
 // text
 // don't add text layout

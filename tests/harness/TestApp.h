@@ -32,7 +32,7 @@ Engine& sharedEngine();
 // ------------------------------------------------------------
 
 // Every call runs at least one frame, so the scene always reacts before the next call.
-// Positions are in world space.
+// Positions are in world space, 2d ones are on the z = 0 plane.
 class TestMouse {
     friend class TestApp;
 
@@ -41,13 +41,17 @@ private:
     Mouse::State state;
 
 public:
+    // moves straight across the screen
+    void moveTo(const glm::vec3& world, int frames = 1);
     void moveTo(const glm::vec2& world, int frames = 1);
     void leave();
 
     void press(int button = GLFW_MOUSE_BUTTON_LEFT);
     void release(int button = GLFW_MOUSE_BUTTON_LEFT);
 
+    void click(const glm::vec3& world);
     void click(const glm::vec2& world);
+    void drag(const glm::vec3& from, const glm::vec3& to, int frames = 8);
     void drag(const glm::vec2& from, const glm::vec2& to, int frames = 8);
 
 private:

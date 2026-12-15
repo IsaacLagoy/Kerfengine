@@ -19,6 +19,16 @@ struct Ray {
     glm::vec3 direction;
 };
 
+// where a ray meets something
+struct RayHit {
+    // position = origin + direction * distance
+    float distance;
+    glm::vec3 position;
+
+    // unit length
+    glm::vec3 normal;
+};
+
 struct Plane {
     glm::vec3 origin;
 

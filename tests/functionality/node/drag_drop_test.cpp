@@ -13,7 +13,7 @@ Drop* addDrop(TestApp& app, const std::string& name, const glm::vec2& position)
         .color = glm::vec4(0.3f, 0.35f, 0.45f, 1.0f),
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .collider = Collider2D::box(2.0f, 2.0f),
+        .surface = std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)),
     });
     drop->setName(name);
     app.scene.addNode(drop);
@@ -29,7 +29,7 @@ Drag* addDrag(TestApp& app, const std::string& name, const glm::vec2& position)
         .color = glm::vec4(0.9f, 0.45f, 0.25f, 1.0f),
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .collider = Collider2D::box(2.0f, 2.0f),
+        .surface = std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)),
     });
     drag->setName(name);
     app.scene.addNode(drag);

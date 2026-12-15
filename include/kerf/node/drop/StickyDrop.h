@@ -25,8 +25,8 @@ public:
         Material* material = nullptr;
         Shader* shader = nullptr;
 
-        // without a collider it is never hovered or clicked
-        Collider2D collider = Collider2D();
+        // without a surface it is never hovered or clicked
+        std::shared_ptr<const Surface> surface = nullptr;
 
         bool locked = false;
         float pullTime = 1.0f; // seconds
@@ -45,13 +45,13 @@ public:
         Mesh* mesh,
         Material* material,
         Shader* shader,
-        const Collider2D& collider,
+        const std::shared_ptr<const Surface>& surface,
         float pullTime
     );
     ~StickyDrop() override;
 
     virtual void update(float dt) override;
-    virtual void updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff) override;
+    virtual void updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff) override;
 
     // getters
     float getPullTime() const;

@@ -26,7 +26,8 @@ class Drag;
  *
  * The axis is the accordion's local x (index 0 at local -x), so it follows the
  * accordion's position and rotation. For a vertical column with index 0 at the top,
- * rotate it by -pi/2. Length is the box collider's width times world scale x.
+ * rotate it by -pi/2. The length of the row does not depend on the surface, which only
+ * decides where the mouse has to be.
  */
 class DropAccordion : public DropBase {
 public:
@@ -40,10 +41,11 @@ public:
         Material* material = nullptr;
         Shader* shader = nullptr;
 
-        // without a collider it is never hovered or clicked
-        Collider2D collider = Collider2D();
+        // without a surface it is never hovered or clicked
+        std::shared_ptr<const Surface> surface = nullptr;
 
         bool locked = false;
+        float length = 2.0f; // along local x, scales with the node
         float followSpeed = 14.0f; // <= 0 snaps instantly
         int capacity = -1; // -1 = unlimited
         float itemLayer = 1.0f;
@@ -56,13 +58,13 @@ private:
     };
 
     std::vector<Item> items;
+    float length = 2.0f; // local, see getLength
     float followSpeed;
     float itemLayer = 1.0f;
     int capacity = -1;
 
     Drag* pending = nullptr;
     int pendingIndex = -1;
-    glm::vec2 lastMouse = glm::vec2(0.0f);
 
 public:
     explicit DropAccordion();
@@ -74,12 +76,13 @@ public:
         Mesh* mesh,
         Material* material,
         Shader* shader,
-        const Collider2D& collider,
-        float followSpeed = 14.0f
+        const std::shared_ptr<const Surface>& surface,
+        float followSpeed = 14.0f,
+        float length = 2.0f
     );
     ~DropAccordion() override;
 
-    virtual void updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff) override;
+    virtual void updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff) override;
 
     // Cards in order, with the pending card (if any) inserted where it would land.
     std::vector<Drag*> getOrder() const;

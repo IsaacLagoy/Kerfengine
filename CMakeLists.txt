@@ -141,8 +141,6 @@ set(KERF_SOURCES
     src/node/Node3d.cpp
     src/node/Textbox.cpp
     src/physics/Solver.cpp
-    src/physics/collision/Collider2D.cpp
-    src/physics/collision/ColliderPolygon2DMesh.cpp
     src/render/buffer/FrameBuffer.cpp
     src/render/pipeline/Target.cpp
     src/render/pipeline/TargetSize.cpp
@@ -154,6 +152,8 @@ set(KERF_SOURCES
     src/resource/Font.cpp
     src/resource/FontServer.cpp
     src/resource/Mesh.cpp
+    src/resource/MeshGeometry.cpp
+    src/resource/MeshGeometryServer.cpp
     src/resource/ObjServer.cpp
     src/resource/ShaderServer.cpp
     src/resource/Sound.cpp
@@ -162,6 +162,7 @@ set(KERF_SOURCES
     src/resource/TextureServer.cpp
     src/scene/InputScope.cpp
     src/scene/Scene.cpp
+    src/surface/Surface.cpp
     src/text/TextLayout.cpp
 )
 

@@ -19,7 +19,7 @@ StickyDrop::StickyDrop(const Params& params) :
         .mesh = params.mesh,
         .material = params.material,
         .shader = params.shader,
-        .collider = params.collider,
+        .surface = params.surface,
         .locked = params.locked,
     }),
     pullBack(params.pullTime)
@@ -32,10 +32,10 @@ StickyDrop::StickyDrop(
     Mesh* mesh,
     Material* material,
     Shader* shader,
-    const Collider2D& collider,
+    const std::shared_ptr<const Surface>& surface,
     float pullTime
 ) :
-    Drop(position, angle, scale, mesh, material, shader, collider),
+    Drop(position, angle, scale, mesh, material, shader, surface),
     pullBack(pullTime)
 {}
 
@@ -92,9 +92,9 @@ void StickyDrop::update(float dt)
     }
 }
 
-void StickyDrop::updateButton(float dt, const glm::vec2& mousePosition, bool mouseDown, bool mousePressed, bool forceOff)
+void StickyDrop::updateButton(float dt, const Ray& mouseRay, bool mouseDown, bool mousePressed, bool forceOff)
 {
-    Button::updateButton(dt, mousePosition, mouseDown, mousePressed, forceOff);
+    Button::updateButton(dt, mouseRay, mouseDown, mousePressed, forceOff);
 
     Drag* piece = getDrag();
     if (!piece)

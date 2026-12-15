@@ -86,7 +86,7 @@ camera->setLayer(perspective.getFramingZ(0.5f)); // layer 0 keeps the size it ha
 
 - **Perspective needs distance:** a camera that is not turned only sees what is below its z. One constructed with a perspective projection starts where layer 0 looks like zoom 1, but `setProjection` does not move it, and one constructed with params stays exactly where they say.
 - **Other projections:** inherit from `Projection` and implement `clone`, `getMatrix` and `getFramingZ`.
-- **Buttons only line up on layer 0 in perspective or with a tilted camera:** the mouse is placed on the z = 0 plane, so hover and drag are off on other layers. See `docs/perspective-and-ray-picking.md` for the plan.
+- **Buttons work on every layer:** the scene tests them with the ray under the mouse, see [Surfaces](#surfaces).
 
 The camera knows nothing about the window. The engine keeps the size of the rendered image and where it lands in the window in a `Viewport`, which is passed along whenever that matters:
 
@@ -106,6 +106,43 @@ const glm::vec3 point = engine.getMouse().mouseWorld(*camera, engine.getViewport
 ```
 
 The engine has one viewport, so when a frame has several scene passes, the mouse uses the size of the last one.
+
+## Surfaces
+
+A `Surface` is a 3d shape that rays can hit: `BoxSurface`, `SphereSurface`, `CapsuleSurface`, `CylinderSurface` or `MeshSurface`. It does not know where it is, the model matrix of a node places it:
+
+```cpp
+const CapsuleSurface surface(0.5f, 2.0f); // radius and full height, stands along y
+const Ray ray = engine.getMouse().mouseRay(*camera, engine.getViewport());
+if (const std::optional<RayHit> hit = surface.raycast(ray, node->getModelMatrix()))
+{
+    // hit->distance, hit->position and hit->normal are in world space
+}
+```
+
+The triangles of a `MeshSurface` are stored in the `MeshGeometryServer`, separate from the meshes that are drawn, and have to stay there while a surface uses them:
+
+```cpp
+MeshGeometryServer::loadGeometry("rock", "resources/mesh/rock.obj");
+const MeshSurface surface(MeshGeometryServer::getGeometry("rock"));
+```
+
+- **Flat shapes:** a `BoxSurface` without depth is a card and a `CylinderSurface` without height is a disc that faces y.
+- **Meshes test every triangle** once the ray hits the box around them, so use a simple one for detailed models.
+
+Buttons, drags and drops are hovered where their surface is. Surfaces never change, so many nodes can share one:
+
+```cpp
+const std::shared_ptr<const Surface> card = std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)); // the quad mesh
+Drag* drag = new Drag({ .mesh = quad, .surface = card });
+
+if (const std::optional<RayHit>& hit = drag->getMouseHit()) { /* where the mouse is on it */ }
+```
+
+- **Without a surface** a button is never hovered or clicked.
+- **Drags stay on their layer** and move on the plane of their parent. While the mouse points past that plane, for example above the horizon, a held drag waits where it is.
+- **The length of a `DropAccordion`** is set with `.length`, 2 by default like the quad. It does not follow the surface.
+- **Buttons do not block each other**, every one under the mouse is hovered.
 
 ## Shaders
 
@@ -151,7 +188,7 @@ TEST_CASE("a card follows the mouse")
         .scale = glm::vec2(0.1f),
         .mesh = TestApp::quad(),
         .material = TestApp::white(),
-        .collider = Collider2D::box(2.0f, 2.0f),
+        .surface = std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)),
     });
     card->setName("card");
     app.scene.addNode(card);

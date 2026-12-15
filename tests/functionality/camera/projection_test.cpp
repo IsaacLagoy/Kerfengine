@@ -264,7 +264,7 @@ TEST_CASE("the mouse reaches any distance in front of the camera")
 TEST_CASE("the mouse is nowhere while the window has no size")
 {
     TestApp app({ .size = glm::ivec2(400, 200) });
-    Drag* drag = new Drag({ .collider = Collider2D::box(0.2f, 0.2f) });
+    Drag* drag = new Drag({ .surface = std::make_shared<BoxSurface>(glm::vec3(0.2f, 0.2f, 0.0f)) });
     app.scene.addNode(drag);
     app.mouse.moveTo(glm::vec2(0.0f));
     CHECK(drag->getIsHovered());
@@ -381,7 +381,7 @@ TEST_CASE("the mouse works on layer 0 in perspective")
     app.camera.setProjection(PerspectiveProjection{FOV});
     app.camera.setPosition(glm::vec3(2.0f, 1.0f, 5.0f));
 
-    Drag* drag = new Drag({ .position = glm::vec2(3.0f, 1.5f), .collider = Collider2D::box(0.2f, 0.2f) });
+    Drag* drag = new Drag({ .position = glm::vec2(3.0f, 1.5f), .surface = std::make_shared<BoxSurface>(glm::vec3(0.2f, 0.2f, 0.0f)) });
     app.scene.addNode(drag);
 
     app.mouse.moveTo(glm::vec2(3.12f, 1.5f));
@@ -392,13 +392,24 @@ TEST_CASE("the mouse works on layer 0 in perspective")
     app.mouse.drag(glm::vec2(3.0f, 1.5f), glm::vec2(1.0f, 0.5f));
     CHECK(glm::vec2(drag->getWorldPosition()) == near(glm::vec2(1.0f, 0.5f), 1e-3f));
 
-    // the drag is let go where it was when the camera moves past it
+    // the drag stays in hand but waits where it was while the camera is past it
+    app.mouse.moveTo(glm::vec2(1.0f, 0.5f));
     app.mouse.press();
     CHECK(drag->getIsDown());
     const glm::vec3 position = drag->getWorldPosition();
     app.camera.setZ(-1.0f);
     app.step(2);
     CHECK(!drag->getIsHovered());
-    CHECK(!drag->getIsDown());
+    CHECK(drag->getIsDown());
+    CHECK(app.scene.getSelectedDrag() == drag);
     CHECK(drag->getWorldPosition() == position);
+
+    // and follows again without a jump once the camera is back
+    app.camera.setZ(5.0f);
+    app.step();
+    CHECK(drag->getWorldPosition() == near(position, 1e-3f));
+    app.mouse.moveTo(glm::vec2(2.0f, 1.0f));
+    CHECK(glm::vec2(drag->getWorldPosition()) == near(glm::vec2(2.0f, 1.0f), 1e-3f));
+    app.mouse.release();
+    CHECK(!drag->getIsDown());
 }

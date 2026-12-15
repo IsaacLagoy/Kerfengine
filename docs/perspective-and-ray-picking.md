@@ -1,6 +1,6 @@
 # Perspective and ray picking
 
-`AbstractCamera` holds a `Projection`, either an `OrthographicProjection` or a `PerspectiveProjection`. Buttons do not use rays yet: `AbstractCamera::screenToWorld` maps the mouse to one point on the z = 0 plane. With an orthographic camera that is exact as long as neither the camera nor the node under the mouse is tilted out of the xy plane. With a perspective or tilted camera it is only exact on layer 0.
+`AbstractCamera` holds a `Projection`, either an `OrthographicProjection` or a `PerspectiveProjection`. Buttons are tested with the ray under the mouse, so they work with both on every layer, also when the camera or the button is tilted.
 
 ## Projection (implemented)
 
@@ -31,22 +31,18 @@ w(f) = 1 - k(d - f)
 
 `k = 1/d` gives the standard perspective matrix divided by `d`, which is the same projection. `d` has to be chosen: a perspective matrix alone does not say which distance should keep its size. `glm::ortho` and `glm::perspective` are enough unless something animates `k` between the two.
 
-## Ray picking (not implemented)
+## Ray picking (implemented)
 
-Under perspective a pixel is a line through the world, so each button has to be tested on its own plane.
+Under perspective a pixel is a line through the world, so each button is tested on its own.
 
-1. `AbstractCamera::screenToRay(viewport, screen)` gives that line for both projections, and `Mouse::mouseRay` gives it for the mouse. This part exists.
-2. `updateButton` takes the `Ray` instead of a `vec2`. Overrides that only forward it just change the type.
-3. A `Node2d` helper intersects the ray with the node's plane: the point is the world position, the normal is the world z axis. It returns nothing if the ray is parallel to the plane or the hit is behind the origin.
-4. `Button` passes the hit through `pointToLocalSpace(vec3)` and tests the collider with x and y.
-5. `Drag` keeps its grab offset on that plane, converts the target to parent space, and sets only x and y so its layer does not drift.
-6. `DropAccordion` finds slots from the hit on its own plane. Its layout works in world xy, so tilted accordions need more than this.
+1. `Scene::update` takes `Mouse::mouseRay`, which starts on the near plane, and passes it to `updateButton`. Only a window without a size switches all buttons off.
+2. `Button` asks its `Surface` with `raycast(ray, getModelMatrix())` and keeps the hit, see `getMouseHit`. Nothing behind the near plane is hit, but things past the far plane are.
+3. `Drag` moves on the plane that the x and y of its parent span through its own position, so it never leaves its layer and works on tilted parents. The grab offset is taken on that plane. While the ray misses it, the drag stays in hand and waits.
+4. `DropAccordion` finds slots from the hit on its surface. The length of the row is a setting of its own, surfaces only answer rays.
 
-`AbstractCamera::screenToWorld` and `Mouse::mouseWorld` can stay as the z = 0 plane version, for things like a custom cursor. `Scene::update` no longer has to switch all buttons off when that plane is out of view.
+`AbstractCamera::screenToWorld` and `Mouse::mouseWorld` stay on the z = 0 plane, for things like a custom cursor.
 
-Buttons do not block each other today. Once nodes can overlap in 3D, sort the hits by distance and give the nearest one the click.
+### Not done
 
-### Tests
-
-- hover and drag land correctly on a layered and a tilted button under perspective
-- the same with a tilted camera
+- Buttons do not block each other. Once nodes overlap in 3D, sort the hits by distance and give the nearest one the click. A held card has to be left out, or drops under it are never reached.
+- `Drop`, `StickyDrop` and `DropAccordion` place cards by world x and y on the layer of the card. On a tilted parent a card off the layer of its drop is not centered on it, and the accordion layout ignores the tilt.

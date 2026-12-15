@@ -30,10 +30,11 @@ public:
         Material* material = nullptr;
         Shader* shader = nullptr;
 
-        // without a collider it is never hovered or clicked
-        Collider2D collider = Collider2D();
+        // without a surface it is never hovered or clicked
+        std::shared_ptr<const Surface> surface = nullptr;
 
         bool locked = false;
+        float length = 2.0f; // along local x, scales with the node
         float followSpeed = 14.0f; // <= 0 snaps instantly
         int capacity = -1; // -1 = unlimited
         float itemLayer = 1.0f;
@@ -54,9 +55,10 @@ public:
         Mesh* mesh,
         Material* material,
         Shader* shader,
-        const Collider2D& collider,
+        const std::shared_ptr<const Surface>& surface,
         float pullTime,
-        float followSpeed = 14.0f
+        float followSpeed = 14.0f,
+        float length = 2.0f
     );
     ~StickyDropAccordion() override;
 

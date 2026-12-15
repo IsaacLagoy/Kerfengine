@@ -39,7 +39,7 @@ TEST_CASE("the view follows zoom and viewport")
 TEST_CASE("a scene updates without a camera but cannot be drawn")
 {
     Scene scene;
-    scene.addNode(new Button(glm::vec2(0.0f), 0.0f, glm::vec2(1.0f), nullptr, nullptr, nullptr, Collider2D::box(1.0f, 1.0f)));
+    scene.addNode(new Button(glm::vec2(0.0f), 0.0f, glm::vec2(1.0f), nullptr, nullptr, nullptr, std::make_shared<BoxSurface>(glm::vec3(1.0f, 1.0f, 0.0f))));
     Mouse mouse(nullptr);
     scene.update(0.016f, mouse, Viewport());
     CHECK(scene.getCamera() == nullptr);
@@ -72,21 +72,23 @@ TEST_CASE("mouse picking")
         Scene scene;
         Node2d* parent = new Node2d(glm::vec2(0.5f, 0.0f), 0.3f, glm::vec2(2.0f));
         parent->setLayer(layer);
-        Drag* drag = new Drag(glm::vec2(0.2f, 0.1f), 0.0f, glm::vec2(0.25f), nullptr, nullptr, nullptr, Collider2D::box(2.0f, 2.0f));
+        Drag* drag = new Drag(glm::vec2(0.2f, 0.1f), 0.0f, glm::vec2(0.25f), nullptr, nullptr, nullptr, std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)));
         drag->setLayer(0.5f);
         parent->addChild(drag);
         scene.addNode(parent);
 
         const glm::vec2 center(drag->getWorldPosition());
-        const glm::vec2 mouse = camera.screenToWorld(viewport, camera.worldToScreen(viewport, center + glm::vec2(0.1f, 0.0f)));
-        drag->updateButton(0.016f, center + glm::vec2(2.0f), false, false, false);
+        const auto mouse = [&](const glm::vec2& offset) {
+            return camera.screenToRay(viewport, camera.worldToScreen(viewport, center + offset));
+        };
+        drag->updateButton(0.016f, mouse(glm::vec2(2.0f)), false, false, false);
         CHECK(!drag->getIsHovered());
 
         // pick up, then move
-        drag->updateButton(0.016f, mouse, true, true, false);
+        drag->updateButton(0.016f, mouse(glm::vec2(0.1f, 0.0f)), true, true, false);
         CHECK(drag->getIsHovered());
         CHECK(scene.getSelectedDrag() == drag);
-        drag->updateButton(0.016f, mouse + glm::vec2(0.3f, 0.2f), false, true, false);
+        drag->updateButton(0.016f, mouse(glm::vec2(0.4f, 0.2f)), false, true, false);
         CHECK(glm::vec2(drag->getWorldPosition()) == near(center + glm::vec2(0.3f, 0.2f)));
         CHECK(drag->getLayer() == 0.5f);
     }

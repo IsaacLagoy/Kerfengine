@@ -160,10 +160,10 @@ void Scene::update(float dt, Mouse& mouse, const Viewport& viewport)
     }
 
     // update buttons
-    const glm::vec2 mousePosition = mouse.mouseWorld(*camera, viewport);
+    const Ray mouseRay = mouse.mouseRay(*camera, viewport);
 
-    // a perspective camera may not see the plane the mouse is placed on
-    const bool mouseAway = glm::any(glm::isinf(mousePosition));
+    // the mouse is nowhere while the window has no size
+    const bool mouseAway = glm::any(glm::isinf(mouseRay.origin));
     const bool mouseDown = mouse.getLeftDown();
     const bool mousePressed = mouse.getLeftPressed();
 
@@ -175,11 +175,11 @@ void Scene::update(float dt, Mouse& mouse, const Viewport& viewport)
         if (mouseAway || (scope && !scope->contains(button)))
         {
             // hovers end and held buttons release, but nothing new is clicked
-            button->updateButton(dt, mousePosition, false, false, true);
+            button->updateButton(dt, mouseRay, false, false, true);
             continue;
         }
 
-        button->updateButton(dt, mousePosition, mouseDown, mousePressed, false);
+        button->updateButton(dt, mouseRay, mouseDown, mousePressed, false);
     }
 
     // Drops claim selectedDrag in onUp; clear only after every button has updated.
