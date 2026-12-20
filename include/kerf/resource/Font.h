@@ -55,6 +55,10 @@ private:
     bool glyphPacked[256] {};
     std::string name;
 
+    // trades every member, so the server can replace a font at the same address
+    void swap(Font& other) noexcept;
+    friend class FontServer;
+
 public:
     /**
      * @param name key used by FontServer

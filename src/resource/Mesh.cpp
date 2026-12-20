@@ -4,6 +4,7 @@
 #include <kerf/shared/Const.h>
 
 #include <sstream>
+#include <utility>
 
 #define TINYOBJLOADER_IMPLEMENTATION
 #include <tiny_obj_loader.h>
@@ -28,6 +29,20 @@ Mesh::Mesh(const std::string& meshName, const char* objSrc, const char* label) :
 Mesh::~Mesh()
 {
     destroy();
+}
+
+void Mesh::swap(Mesh& other) noexcept
+{
+    std::swap(vao, other.vao);
+    std::swap(posBuf, other.posBuf);
+    std::swap(norBuf, other.norBuf);
+    std::swap(texBuf, other.texBuf);
+    std::swap(baryBuf, other.baryBuf);
+    std::swap(vertCount, other.vertCount);
+    std::swap(hasNor, other.hasNor);
+    std::swap(hasTex, other.hasTex);
+    std::swap(name, other.name);
+    std::swap(vertices, other.vertices);
 }
 
 void Mesh::init(const std::string& objPath)

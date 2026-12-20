@@ -1,6 +1,6 @@
 #include <kerf/resource/ShaderServer.h>
 #include <stdexcept>
-#include <iostream>
+#include <utility>
 #include <type_traits>
 
 #include <glm/gtc/type_ptr.hpp>
@@ -15,7 +15,6 @@ namespace kerf {
 // Initialize static variables
 // ------------------------------------------------------------
 
-ShaderServer::DuplicatePolicy ShaderServer::duplicatePolicy = ShaderServer::DuplicatePolicy::Print;
 std::unordered_map<std::string, std::unique_ptr<Shader>> ShaderServer::shaderMap;
 GLuint Shader::boundProgram = 0;
 
@@ -120,6 +119,14 @@ void Shader::destroy()
         glDeleteProgram(programID);
         programID = 0;
     }
+}
+
+void Shader::swap(Shader& other) noexcept
+{
+    std::swap(name, other.name);
+    std::swap(vShaderID, other.vShaderID);
+    std::swap(fShaderID, other.fShaderID);
+    std::swap(programID, other.programID);
 }
 
 GLuint Shader::getProgramID()
@@ -273,38 +280,7 @@ void Shader::unbind()
 
 void ShaderServer::loadShader(const std::string& shaderName, const std::string& vertexShaderPath, const std::string& fragmentShaderPath)
 {
-    // if shader doesn't exist, simply build it
-    if (shaderMap.find(shaderName) == shaderMap.end()) 
-    {
-        shaderMap[shaderName] = std::make_unique<Shader>(shaderName, vertexShaderPath, fragmentShaderPath);
-        return;
-    }
-
-    // handle the case when the shader does exist
-    switch (duplicatePolicy)
-    {
-        case ShaderServer::DuplicatePolicy::Error:
-            throw std::runtime_error(ANSI_RED + "[ShaderServer] " + shaderName + " shader already exists!" + ANSI_RESET);
-
-        case ShaderServer::DuplicatePolicy::Print:
-            std::cerr << ANSI_YELLOW << "[ShaderServer] " + shaderName + " shader already exists!" << ANSI_RESET << std::endl;
-            return;
-
-        case ShaderServer::DuplicatePolicy::Ignore:
-            return;
-
-        // rebuild the shader with the new vertex and fragment
-        case ShaderServer::DuplicatePolicy::Replace:
-        {
-            auto replacement = std::make_unique<Shader>(shaderName, vertexShaderPath, fragmentShaderPath);
-            shaderMap[shaderName] = std::move(replacement);
-            return;
-        }
-
-        // should never reach
-        default: 
-            throw std::runtime_error(ANSI_RED + "[ShaderServer] invalid duplicate policy!" + ANSI_RESET);
-    }
+    store(shaderName, std::make_unique<Shader>(shaderName, vertexShaderPath, fragmentShaderPath));
 }
 
 void ShaderServer::loadShaderFromSource(
@@ -315,36 +291,19 @@ void ShaderServer::loadShaderFromSource(
 {
     const std::string vertexLabel = shaderName + ".vert";
     const std::string fragmentLabel = shaderName + ".frag";
+    store(shaderName, std::make_unique<Shader>(shaderName, vertexSrc, fragmentSrc, vertexLabel.c_str(), fragmentLabel.c_str()));
+}
 
-    if (shaderMap.find(shaderName) == shaderMap.end())
+void ShaderServer::store(const std::string& shaderName, std::unique_ptr<Shader> shader)
+{
+    std::unique_ptr<Shader>& stored = shaderMap[shaderName];
+    if (stored)
     {
-        shaderMap[shaderName] = std::make_unique<Shader>(
-            shaderName, vertexSrc, fragmentSrc, vertexLabel.c_str(), fragmentLabel.c_str()
-        );
+        // the old program leaves with shader
+        stored->swap(*shader);
         return;
     }
-
-    switch (duplicatePolicy)
-    {
-        case ShaderServer::DuplicatePolicy::Error:
-            throw std::runtime_error(ANSI_RED + "[ShaderServer] " + shaderName + " shader already exists!" + ANSI_RESET);
-
-        case ShaderServer::DuplicatePolicy::Print:
-            std::cerr << ANSI_YELLOW << "[ShaderServer] " + shaderName + " shader already exists!" << ANSI_RESET << std::endl;
-            return;
-
-        case ShaderServer::DuplicatePolicy::Ignore:
-            return;
-
-        case ShaderServer::DuplicatePolicy::Replace:
-            shaderMap[shaderName] = std::make_unique<Shader>(
-                shaderName, vertexSrc, fragmentSrc, vertexLabel.c_str(), fragmentLabel.c_str()
-            );
-            return;
-
-        default:
-            throw std::runtime_error(ANSI_RED + "[ShaderServer] invalid duplicate policy!" + ANSI_RESET);
-    }
+    stored = std::move(shader);
 }
 
 Shader* ShaderServer::getShader(const std::string& shaderName) 

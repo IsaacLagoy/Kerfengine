@@ -16,19 +16,8 @@ namespace kerf {
  * separate from the meshes of the ObjServer, so it can be simpler than what is drawn
  */
 class MeshGeometryServer {
-public:
-    enum class DuplicatePolicy {
-        Invalid = 0,
-        Error,
-        Print,
-        Ignore,
-        Replace, // surfaces that use the old geometry switch to the new one
-        Count
-    };
-
 private:
     static std::unordered_map<std::string, std::unique_ptr<MeshGeometry>> geometryMap;
-    static DuplicatePolicy duplicatePolicy;
 
 public:
     MeshGeometryServer() = delete;
@@ -48,11 +37,8 @@ public:
     static void removeGeometry(const std::string& geometryName);
     static void clear();
 
-    static void setDuplicatePolicy(DuplicatePolicy policy);
-
 private:
-    // applies the duplicate policy
-    static bool shouldLoad(const std::string& geometryName);
+    // a taken name is replaced in place, so surfaces that use it switch to the new one
     static void store(const std::string& geometryName, const std::vector<glm::vec3>& vertices);
 };
 

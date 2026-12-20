@@ -8,8 +8,6 @@ using namespace kerf::test;
 
 namespace {
 
-using Policy = MeshGeometryServer::DuplicatePolicy;
-
 const char* const SQUARE = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n";
 
 std::vector<glm::vec3> triangle(float size)
@@ -17,7 +15,7 @@ std::vector<glm::vec3> triangle(float size)
     return { glm::vec3(0.0f), glm::vec3(size, 0.0f, 0.0f), glm::vec3(0.0f, size, 0.0f) };
 }
 
-// every test starts empty and leaves the policy of the harness
+// every test starts and ends empty
 struct EmptyServer {
     EmptyServer()
     {
@@ -28,7 +26,6 @@ struct EmptyServer {
     ~EmptyServer()
     {
         MeshGeometryServer::clear();
-        MeshGeometryServer::setDuplicatePolicy(Policy::Ignore);
     }
 };
 
@@ -63,25 +60,16 @@ TEST_CASE("broken geometry is rejected and not stored")
     CHECK_THROWS_AS(MeshGeometryServer::removeGeometry("broken"), std::runtime_error);
 }
 
-TEST_CASE("the duplicate policy decides what happens to a name that is taken")
+TEST_CASE("a name that is taken is replaced in place")
 {
     const EmptyServer server;
     MeshGeometryServer::loadGeometry("shape", triangle(1.0f));
     const MeshGeometry* shape = MeshGeometryServer::getGeometry("shape");
     const MeshSurface surface(shape);
     const Ray ray{ glm::vec3(1.0f, 1.0f, 3.0f), glm::vec3(0.0f, 0.0f, -1.0f) };
-
-    MeshGeometryServer::setDuplicatePolicy(Policy::Error);
-    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("shape", triangle(4.0f)), std::runtime_error);
-    MeshGeometryServer::setDuplicatePolicy(Policy::Invalid);
-    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("shape", triangle(4.0f)), std::runtime_error);
-    MeshGeometryServer::setDuplicatePolicy(Policy::Ignore);
-    MeshGeometryServer::loadGeometry("shape", triangle(4.0f));
-    CHECK(shape->getHigh().x == 1.0f);
     CHECK(!surface.raycast(ray, glm::mat4(1.0f)));
 
     // surfaces that already use it get the new shape
-    MeshGeometryServer::setDuplicatePolicy(Policy::Replace);
     MeshGeometryServer::loadGeometry("shape", triangle(4.0f));
     CHECK(MeshGeometryServer::getGeometry("shape") == shape);
     CHECK(shape->getHigh().x == 4.0f);

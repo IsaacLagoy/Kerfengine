@@ -53,12 +53,6 @@ Engine& sharedEngine()
     if (!run.engine)
     {
         run.engine = std::make_unique<Engine>(800, 600, Engine::Params{ .headless = true });
-
-        // test cases may load the same files again
-        TextureServer::setDuplicatePolicy(TextureServer::DuplicatePolicy::Ignore);
-        FontServer::setDuplicatePolicy(FontServer::DuplicatePolicy::Ignore);
-        SoundServer::setDuplicatePolicy(SoundServer::DuplicatePolicy::Ignore);
-        MeshGeometryServer::setDuplicatePolicy(MeshGeometryServer::DuplicatePolicy::Ignore);
     }
     return *run.engine;
 }

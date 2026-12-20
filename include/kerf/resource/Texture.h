@@ -86,6 +86,10 @@ public:
 
 private:
     void applySamplerState() const;
+
+    // trades every member, so the server can replace a texture at the same address
+    void swap(Texture& other) noexcept;
+    friend class TextureServer;
 };
 
 } // namespace kerf

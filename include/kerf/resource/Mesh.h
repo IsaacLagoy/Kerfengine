@@ -51,6 +51,10 @@ namespace kerf {
 
         // vertices of the mesh
         std::vector<glm::vec3> vertices;
+
+        // trades every member, so the server can replace a mesh at the same address
+        void swap(Mesh& other) noexcept;
+        friend class ObjServer;
     
     public:
         /**

@@ -1,7 +1,6 @@
 #include <kerf/resource/ObjServer.h>
 #include <kerf/resource/Mesh.h>
 #include <memory>
-#include <iostream>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -15,7 +14,6 @@ namespace kerf {
 // ------------------------------------------------------------
 
 std::unordered_map<std::string, std::unique_ptr<Mesh>> ObjServer::meshMap;
-ObjServer::DuplicatePolicy ObjServer::duplicatePolicy = ObjServer::DuplicatePolicy::Print;
 
 // ------------------------------------
 // ObjServer
@@ -23,69 +21,25 @@ ObjServer::DuplicatePolicy ObjServer::duplicatePolicy = ObjServer::DuplicatePoli
 
 void ObjServer::loadMesh(const std::string& meshName, const std::string& objPath)
 {
-    // if mesh doesn't exist, simply build it
-    if (meshMap.find(meshName) == meshMap.end()) 
-    {
-        meshMap[meshName] = std::make_unique<Mesh>(meshName, objPath);
-        return;
-    }
-
-    // handle the case when the mesh does exist
-    switch (duplicatePolicy)
-    {
-        case ObjServer::DuplicatePolicy::Error:
-            throw std::runtime_error(ANSI_RED + "[ObjServer] " + meshName + " mesh already exists!" + ANSI_RESET);
-
-        case ObjServer::DuplicatePolicy::Print:
-            std::cerr << ANSI_YELLOW << "[ObjServer] " + meshName + " mesh already exists!" << ANSI_RESET << std::endl;
-            return;
-
-        case ObjServer::DuplicatePolicy::Ignore:
-            return;
-
-        // rebuild the mesh with the new vertex and fragment
-        case ObjServer::DuplicatePolicy::Replace:
-        {
-            auto replacement = std::make_unique<Mesh>(meshName, objPath);
-            meshMap[meshName] = std::move(replacement);
-            return;
-        }
-
-        // should never reach
-        default: 
-            throw std::runtime_error(ANSI_RED + "[ObjServer] invalid duplicate policy!" + ANSI_RESET);
-    }
+    store(meshName, std::make_unique<Mesh>(meshName, objPath));
 }
 
 void ObjServer::loadMeshFromSource(const std::string& meshName, const char* objSrc)
 {
     const std::string label = meshName + ".obj";
+    store(meshName, std::make_unique<Mesh>(meshName, objSrc, label.c_str()));
+}
 
-    if (meshMap.find(meshName) == meshMap.end())
+void ObjServer::store(const std::string& meshName, std::unique_ptr<Mesh> mesh)
+{
+    std::unique_ptr<Mesh>& stored = meshMap[meshName];
+    if (stored)
     {
-        meshMap[meshName] = std::make_unique<Mesh>(meshName, objSrc, label.c_str());
+        // the old buffers leave with mesh
+        stored->swap(*mesh);
         return;
     }
-
-    switch (duplicatePolicy)
-    {
-        case ObjServer::DuplicatePolicy::Error:
-            throw std::runtime_error(ANSI_RED + "[ObjServer] " + meshName + " mesh already exists!" + ANSI_RESET);
-
-        case ObjServer::DuplicatePolicy::Print:
-            std::cerr << ANSI_YELLOW << "[ObjServer] " + meshName + " mesh already exists!" << ANSI_RESET << std::endl;
-            return;
-
-        case ObjServer::DuplicatePolicy::Ignore:
-            return;
-
-        case ObjServer::DuplicatePolicy::Replace:
-            meshMap[meshName] = std::make_unique<Mesh>(meshName, objSrc, label.c_str());
-            return;
-
-        default:
-            throw std::runtime_error(ANSI_RED + "[ObjServer] invalid duplicate policy!" + ANSI_RESET);
-    }
+    stored = std::move(mesh);
 }
 
 Mesh* ObjServer::getMesh(const std::string& meshName)

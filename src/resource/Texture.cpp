@@ -1,5 +1,6 @@
 #include <kerf/resource/Texture.h>
 #include <stdexcept>
+#include <utility>
 
 #include <kerf/shared/Const.h>
 #include <kerf/shared/Files.h>
@@ -72,6 +73,20 @@ Texture::Texture(const std::string& textureName, const unsigned char* data, int 
 Texture::~Texture()
 {
     destroy();
+}
+
+void Texture::swap(Texture& other) noexcept
+{
+    std::swap(texLoc, other.texLoc);
+    std::swap(internalFormat, other.internalFormat);
+    std::swap(format, other.format);
+    std::swap(type, other.type);
+    std::swap(width, other.width);
+    std::swap(height, other.height);
+    std::swap(samples, other.samples);
+    std::swap(minFilter, other.minFilter);
+    std::swap(magFilter, other.magFilter);
+    std::swap(name, other.name);
 }
 
 void Texture::applySamplerState() const

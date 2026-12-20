@@ -15,19 +15,11 @@ namespace kerf {
  * Empty render-target textures should be constructed directly, not through this server.
  */
 class TextureServer {
-public:
-    enum class DuplicatePolicy {
-        Invalid = 0,
-        Error,
-        Print,
-        Ignore,
-        Replace,
-        Count
-    };
-
 private:
     static std::unordered_map<std::string, std::unique_ptr<Texture>> textureMap;
-    static TextureServer::DuplicatePolicy duplicatePolicy;
+
+    // a taken name is replaced in place, so pointers to the old texture stay valid
+    static void store(const std::string& textureName, std::unique_ptr<Texture> texture);
 
 public:
     TextureServer() = delete;
@@ -46,8 +38,6 @@ public:
 
     static void removeTexture(const std::string& textureName);
     static void clear() { textureMap.clear(); }
-
-    static void setDuplicatePolicy(DuplicatePolicy policy) { duplicatePolicy = policy; }
 };
 
 } // namespace kerf

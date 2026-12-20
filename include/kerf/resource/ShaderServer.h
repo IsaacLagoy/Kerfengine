@@ -38,6 +38,10 @@ private:
     // program currently in use so repeat binds can be skipped
     static GLuint boundProgram;
 
+    // trades every member, so the server can replace a shader at the same address
+    void swap(Shader& other) noexcept;
+    friend class ShaderServer;
+
 public:
     /**
      * @brief Construct a new Shader object
@@ -150,22 +154,12 @@ public:
  * 
  */
 class ShaderServer {
-public:
-    enum class DuplicatePolicy {
-        Invalid = 0,
-        Error,
-        Print,
-        Ignore,
-        Replace,
-        Count
-    };
-
 private:
     // Stores all shaders for the program
     static std::unordered_map<std::string, std::unique_ptr<Shader>> shaderMap;
 
-    // The policy for trying to load a shader 
-    static ShaderServer::DuplicatePolicy duplicatePolicy;
+    // a taken name is replaced in place, so pointers to the old shader stay valid
+    static void store(const std::string& shaderName, std::unique_ptr<Shader> shader);
 
 public:
     // There should be no instances of this class, everything is static 
@@ -175,9 +169,9 @@ public:
     /**
      * @brief Load a shader into the server from source. 
      * 
-     * Runs check if shaderName key already exists.
      * Creates a shader program using the source files through the shader constructor.
-     * Adds the shader to the shader map. 
+     * Adds the shader to the shader map, replacing one with the same name.
+     * A shader that fails to compile leaves the old one in place.
      * 
      * @param shaderName key for accessing the shader in the server map
      * @param vertexShaderPath vertex shader file path, relative to the executable

@@ -5,7 +5,6 @@
 #include <kerf/shared/Const.h>
 #include <algorithm>
 #include <filesystem>
-#include <iostream>
 #include <stdexcept>
 
 namespace kerf {
@@ -231,7 +230,6 @@ ma_data_source_vtable sourceVtable = {
 
 std::unordered_map<std::string, std::unique_ptr<SoundServer::Asset>> SoundServer::assets;
 std::vector<std::unique_ptr<SoundServer::Voice>> SoundServer::voices;
-SoundServer::DuplicatePolicy SoundServer::duplicatePolicy = SoundServer::DuplicatePolicy::Print;
 
 SoundServer::Asset::~Asset()
 {
@@ -422,29 +420,6 @@ void SoundServer::loadSound(const std::string& name, const std::string& path, co
 {
     requireInit();
 
-    auto existing = assets.find(name);
-    if (existing != assets.end())
-    {
-        switch (duplicatePolicy)
-        {
-            case DuplicatePolicy::Error:
-                fail(name + " sound already exists!");
-
-            case DuplicatePolicy::Print:
-                std::cerr << ANSI_YELLOW << "[SoundServer] " + name + " sound already exists!" << ANSI_RESET << std::endl;
-                return;
-
-            case DuplicatePolicy::Ignore:
-                return;
-
-            case DuplicatePolicy::Replace:
-                break;
-
-            default:
-                fail("invalid duplicate policy!");
-        }
-    }
-
     // miniaudio 0.11.25 crashes on failed loads
     std::error_code error;
     if (!std::filesystem::is_regular_file(path, error))
@@ -473,13 +448,12 @@ void SoundServer::loadSound(const std::string& name, const std::string& path, co
     }
 
     // Replace and stop old copies
-    if (existing != assets.end())
+    std::unique_ptr<Asset>& stored = assets[name];
+    if (stored)
     {
-        releaseVoices(existing->second.get());
-        existing->second = std::move(asset);
-        return;
+        releaseVoices(stored.get());
     }
-    assets[name] = std::move(asset);
+    stored = std::move(asset);
 }
 
 void SoundServer::setDefaultConfig(const std::string& name, const SoundConfig& defaultConfig)

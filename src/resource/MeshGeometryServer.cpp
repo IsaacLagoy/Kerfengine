@@ -2,7 +2,6 @@
 #include <kerf/shared/Const.h>
 #include <kerf/shared/Files.h>
 #include <tiny_obj_loader.h>
-#include <iostream>
 #include <sstream>
 #include <stdexcept>
 
@@ -14,7 +13,6 @@ namespace kerf {
 // ------------------------------------------------------------
 
 std::unordered_map<std::string, std::unique_ptr<MeshGeometry>> MeshGeometryServer::geometryMap;
-MeshGeometryServer::DuplicatePolicy MeshGeometryServer::duplicatePolicy = MeshGeometryServer::DuplicatePolicy::Print;
 
 namespace {
 
@@ -62,27 +60,18 @@ std::vector<glm::vec3> readTriangles(const std::string& objSrc, const std::strin
 
 void MeshGeometryServer::loadGeometry(const std::string& geometryName, const std::string& objPath)
 {
-    if (shouldLoad(geometryName))
-    {
-        const std::string resolved = Files::resolvePath(objPath);
-        store(geometryName, readTriangles(Files::readTextFile(resolved), resolved));
-    }
+    const std::string resolved = Files::resolvePath(objPath);
+    store(geometryName, readTriangles(Files::readTextFile(resolved), resolved));
 }
 
 void MeshGeometryServer::loadGeometryFromSource(const std::string& geometryName, const char* objSrc)
 {
-    if (shouldLoad(geometryName))
-    {
-        store(geometryName, readTriangles(objSrc, geometryName));
-    }
+    store(geometryName, readTriangles(objSrc, geometryName));
 }
 
 void MeshGeometryServer::loadGeometry(const std::string& geometryName, const std::vector<glm::vec3>& vertices)
 {
-    if (shouldLoad(geometryName))
-    {
-        store(geometryName, vertices);
-    }
+    store(geometryName, vertices);
 }
 
 const MeshGeometry* MeshGeometryServer::getGeometry(const std::string& geometryName)
@@ -106,38 +95,6 @@ void MeshGeometryServer::removeGeometry(const std::string& geometryName)
 void MeshGeometryServer::clear()
 {
     geometryMap.clear();
-}
-
-void MeshGeometryServer::setDuplicatePolicy(DuplicatePolicy policy)
-{
-    duplicatePolicy = policy;
-}
-
-bool MeshGeometryServer::shouldLoad(const std::string& geometryName)
-{
-    if (!geometryMap.contains(geometryName))
-    {
-        return true;
-    }
-
-    switch (duplicatePolicy)
-    {
-        case DuplicatePolicy::Error:
-            throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] " + geometryName + " geometry already exists!" + ANSI_RESET);
-
-        case DuplicatePolicy::Print:
-            std::cerr << ANSI_YELLOW << "[MeshGeometryServer] " + geometryName + " geometry already exists!" << ANSI_RESET << std::endl;
-            return false;
-
-        case DuplicatePolicy::Ignore:
-            return false;
-
-        case DuplicatePolicy::Replace:
-            return true;
-
-        default:
-            throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] invalid duplicate policy!" + ANSI_RESET);
-    }
 }
 
 void MeshGeometryServer::store(const std::string& geometryName, const std::vector<glm::vec3>& vertices)

@@ -10,6 +10,7 @@
 
 #include <fstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 
@@ -120,6 +121,20 @@ Font::~Font()
 {
     delete atlas;
     atlas = nullptr;
+}
+
+void Font::swap(Font& other) noexcept
+{
+    std::swap(atlas, other.atlas);
+    std::swap(atlasW, other.atlasW);
+    std::swap(atlasH, other.atlasH);
+    std::swap(pixelHeight, other.pixelHeight);
+    std::swap(ascent, other.ascent);
+    std::swap(descent, other.descent);
+    std::swap(lineGap, other.lineGap);
+    std::swap(glyphs, other.glyphs);
+    std::swap(glyphPacked, other.glyphPacked);
+    std::swap(name, other.name);
 }
 
 const Glyph& Font::getGlyph(unsigned char c) const

@@ -16,22 +16,12 @@ namespace kerf {
  * 
  */
 class ObjServer {
-public:
-    enum class DuplicatePolicy {
-        Invalid = 0,
-        Error,
-        Print,
-        Ignore,
-        Replace,
-        Count
-    };
-
 private:
     // stores all meshes for the program 
     static std::unordered_map<std::string, std::unique_ptr<Mesh>> meshMap;
 
-    // determines how the mesh handles duplicate mesh name keys
-    static ObjServer::DuplicatePolicy duplicatePolicy;
+    // a taken name is replaced in place, so pointers to the old mesh stay valid
+    static void store(const std::string& meshName, std::unique_ptr<Mesh> mesh);
 
 public:
     // static only class, do not create an instances

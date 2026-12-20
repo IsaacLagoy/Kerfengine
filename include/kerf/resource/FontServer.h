@@ -17,19 +17,11 @@ namespace kerf {
  * Not instantiable: everything is static.
  */
 class FontServer {
-public:
-    enum class DuplicatePolicy {
-        Invalid = 0,
-        Error,
-        Print,
-        Ignore,
-        Replace,
-        Count
-    };
-
 private:
     static std::unordered_map<std::string, std::unique_ptr<Font>> fontMap;
-    static FontServer::DuplicatePolicy duplicatePolicy;
+
+    // a taken name is replaced in place, so pointers to the old font stay valid
+    static void store(const std::string& fontName, std::unique_ptr<Font> font);
 
 public:
     FontServer() = delete;
@@ -47,8 +39,6 @@ public:
 
     static void removeFont(const std::string& fontName);
     static void clear() { fontMap.clear(); }
-
-    static void setDuplicatePolicy(DuplicatePolicy policy) { duplicatePolicy = policy; }
 };
 
 } // namespace kerf
