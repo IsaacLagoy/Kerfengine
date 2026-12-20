@@ -309,7 +309,7 @@ TEST_CASE("textbox params")
     const TextContent content{ FontServer::getFont("arial"), { { "hi", TextStyle{ 0.1f } } } };
 
     const Textbox plain;
-    CHECK(plain.getMesh() == ObjServer::getMesh("unit"));
+    CHECK(plain.getMesh() == MeshServer::getMesh("unit"));
     CHECK(plain.getWrap() == TextLayout::Wrap::NONE);
     CHECK(plain.getAlignment() == TextLayout::Alignment::TOP_LEFT);
     CHECK(plain.getPoseAlignment() == TextLayout::Alignment::CENTER);

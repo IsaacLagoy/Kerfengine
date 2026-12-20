@@ -26,7 +26,7 @@ int main()
 
     Model3d* quad = new Model3d({
         .color = glm::vec4(1.0f, 0.5f, 0.2f, 1.0f),
-        .mesh = ObjServer::getMesh("unit"),
+        .mesh = MeshServer::getMesh("unit"),
         .material = &material,
     });
     scene.addNode(quad);

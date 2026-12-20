@@ -1,6 +1,6 @@
 #pragma once
 
-#include <kerf/resource/Texture.h>
+#include <kerf/render/texture/Texture.h>
 
 namespace kerf {    
 

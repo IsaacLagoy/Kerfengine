@@ -1,8 +1,8 @@
 #include <kerf/node/model/AbstractModel.h>
 #include <kerf/render/material/Material.h>
-#include <kerf/resource/ShaderServer.h>
-#include <kerf/resource/ObjServer.h>
-#include <kerf/resource/Texture.h>
+#include <kerf/render/shader/ShaderServer.h>
+#include <kerf/render/mesh/MeshServer.h>
+#include <kerf/render/texture/Texture.h>
 
 
 namespace kerf {

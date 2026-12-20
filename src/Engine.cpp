@@ -4,10 +4,10 @@
 
 #include <kerf/render/interface/AbstractContext.h>
 #include <kerf/scene/Scene.h>
-#include <kerf/resource/ObjServer.h>
-#include <kerf/resource/ShaderServer.h>
-#include <kerf/resource/SoundServer.h>
-#include <kerf/resource/TextureServer.h>
+#include <kerf/render/mesh/MeshServer.h>
+#include <kerf/render/shader/ShaderServer.h>
+#include <kerf/audio/SoundServer.h>
+#include <kerf/render/texture/TextureServer.h>
 #include <kerf/shared/Const.h>
 #include "EmbeddedShaders.h"
 #include "EmbeddedMeshes.h"
@@ -71,7 +71,7 @@ Engine::Engine(int width, int height, const Params& params) :
     viewport = Viewport(windowSize, Viewport::KeepDim::Width);
 
     window.setTitle("Kerfengine");
-    ObjServer::loadMeshFromSource("unit", embedded::unit_obj);
+    MeshServer::loadMeshFromSource("unit", embedded::unit_obj);
     ShaderServer::loadShaderFromSource("default", embedded::default_vert, embedded::default_frag);
     ShaderServer::loadShaderFromSource("text", embedded::text_vert, embedded::text_frag);
     ShaderServer::loadShaderFromSource("present", embedded::present_vert, embedded::present_frag);

@@ -3,8 +3,8 @@
 #include <kerf/node/camera/AbstractCamera.h>
 #include <kerf/render/interface/AbstractContext.h>
 #include <kerf/render/shared/Viewport.h>
-#include <kerf/resource/ObjServer.h>
-#include <kerf/resource/ShaderServer.h>
+#include <kerf/render/mesh/MeshServer.h>
+#include <kerf/render/shader/ShaderServer.h>
 #include <kerf/scene/Scene.h>
 #include <kerf/shared/Const.h>
 
@@ -39,7 +39,7 @@ void drawFullscreen()
         glDisable(GL_MULTISAMPLE);
     }
 
-    ObjServer::getMesh("unit")->draw();
+    MeshServer::getMesh("unit")->draw();
     if (depth) 
     {
         glEnable(GL_DEPTH_TEST);

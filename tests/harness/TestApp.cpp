@@ -208,8 +208,8 @@ TestApp::~TestApp()
 Mesh* TestApp::quad()
 {
     static Mesh* mesh = [] {
-        ObjServer::loadMesh("test quad", "resources/mesh/quad.obj");
-        return ObjServer::getMesh("test quad");
+        MeshServer::loadMesh("test quad", "resources/mesh/quad.obj");
+        return MeshServer::getMesh("test quad");
     }();
     return mesh;
 }

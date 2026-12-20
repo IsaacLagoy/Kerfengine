@@ -11,6 +11,14 @@
 // #include <kerf/shared/Math.h>
 // #include <kerf/shared/Structs.h>
 
+// audio
+#include <kerf/audio/Sound.h>
+#include <kerf/audio/SoundServer.h>
+
+// geometry
+#include <kerf/geometry/MeshGeometry.h>
+#include <kerf/geometry/MeshGeometryServer.h>
+
 // input
 #include <kerf/input/Keyboard.h>
 #include <kerf/input/Mouse.h>
@@ -33,29 +41,25 @@
 #include <kerf/node/model/Model3d.h>
 #include <kerf/node/Node2d.h>
 #include <kerf/node/Node3d.h>
-#include <kerf/node/Textbox.h>
+#include <kerf/node/text/Font.h>
+#include <kerf/node/text/FontServer.h>
+// don't add text layout
+#include <kerf/node/text/Textbox.h>
 
 // render
 #include <kerf/render/buffer/FrameBuffer.h>
 // don't add context
 #include <kerf/render/material/Material.h>
+#include <kerf/render/mesh/Mesh.h>
+#include <kerf/render/mesh/MeshServer.h>
 #include <kerf/render/pipeline/Format.h>
 #include <kerf/render/pipeline/PixelData.h>
 #include <kerf/render/pipeline/Target.h>
+#include <kerf/render/shader/Shader.h>
+#include <kerf/render/shader/ShaderServer.h>
 #include <kerf/render/shared/Viewport.h>
-
-// resources
-#include <kerf/resource/Font.h>
-#include <kerf/resource/FontServer.h>
-#include <kerf/resource/Mesh.h>
-#include <kerf/resource/MeshGeometry.h>
-#include <kerf/resource/MeshGeometryServer.h>
-#include <kerf/resource/ObjServer.h>
-#include <kerf/resource/ShaderServer.h>
-#include <kerf/resource/Sound.h>
-#include <kerf/resource/SoundServer.h>
-#include <kerf/resource/Texture.h>
-#include <kerf/resource/TextureServer.h>
+#include <kerf/render/texture/Texture.h>
+#include <kerf/render/texture/TextureServer.h>
 
 // scene
 #include <kerf/scene/InputScope.h>
@@ -63,9 +67,6 @@
 
 // surfaces
 #include <kerf/surface/Surface.h>
-
-// text
-// don't add text layout
 
 // engine
 #include <kerf/Engine.h>

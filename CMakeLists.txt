@@ -120,6 +120,10 @@ endif()
 
 set(KERF_SOURCES
     src/Engine.cpp
+    src/audio/Sound.cpp
+    src/audio/SoundServer.cpp
+    src/geometry/MeshGeometry.cpp
+    src/geometry/MeshGeometryServer.cpp
     src/input/Keyboard.cpp
     src/input/Mouse.cpp
     src/node/Button.cpp
@@ -140,29 +144,26 @@ set(KERF_SOURCES
     src/node/model/Model3d.cpp
     src/node/Node2d.cpp
     src/node/Node3d.cpp
-    src/node/Textbox.cpp
+    src/node/text/Font.cpp
+    src/node/text/FontServer.cpp
+    src/node/text/TextLayout.cpp
+    src/node/text/Textbox.cpp
     src/render/buffer/FrameBuffer.cpp
+    src/render/material/Material.cpp
+    src/render/mesh/Mesh.cpp
+    src/render/mesh/MeshServer.cpp
+    src/render/pipeline/RenderPasses.cpp
     src/render/pipeline/Target.cpp
     src/render/pipeline/TargetSize.cpp
-    src/render/pipeline/RenderPasses.cpp
-    src/render/material/Material.cpp
+    src/render/shader/Shader.cpp
+    src/render/shader/ShaderServer.cpp
     src/render/shared/Viewport.cpp
     src/render/shared/Window.cpp
-    src/resource/Font.cpp
-    src/resource/FontServer.cpp
-    src/resource/Mesh.cpp
-    src/resource/MeshGeometry.cpp
-    src/resource/MeshGeometryServer.cpp
-    src/resource/ObjServer.cpp
-    src/resource/ShaderServer.cpp
-    src/resource/Sound.cpp
-    src/resource/SoundServer.cpp
-    src/resource/Texture.cpp
-    src/resource/TextureServer.cpp
+    src/render/texture/Texture.cpp
+    src/render/texture/TextureServer.cpp
     src/scene/InputScope.cpp
     src/scene/Scene.cpp
     src/surface/Surface.cpp
-    src/text/TextLayout.cpp
 )
 
 if(KERF_USE_OPENGL)

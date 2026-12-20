@@ -1,6 +1,6 @@
 #include <kerf/render/buffer/FrameBuffer.h>
 
-#include <kerf/resource/Texture.h>
+#include <kerf/render/texture/Texture.h>
 #include <kerf/shared/Const.h>
 
 #include <stdexcept>

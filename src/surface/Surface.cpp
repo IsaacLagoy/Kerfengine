@@ -1,5 +1,5 @@
 #include <kerf/surface/Surface.h>
-#include <kerf/resource/MeshGeometry.h>
+#include <kerf/geometry/MeshGeometry.h>
 #include <kerf/shared/Const.h>
 #include <cstddef>
 #include <stdexcept>

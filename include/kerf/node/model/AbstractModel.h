@@ -1,6 +1,6 @@
 #pragma once 
 
-#include <kerf/render/material/Uniform.h>
+#include <kerf/render/shader/Uniform.h>
 
 #include <glm/glm.hpp>
 #include <unordered_map>

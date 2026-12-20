@@ -1,8 +1,8 @@
 #include <kerf/render/pipeline/Target.h>
 
 #include <kerf/render/buffer/FrameBuffer.h>
-#include <kerf/resource/ShaderServer.h>
-#include <kerf/resource/Texture.h>
+#include <kerf/render/shader/Shader.h>
+#include <kerf/render/texture/Texture.h>
 #include <kerf/shared/Const.h>
 
 #include <glad/glad.h>

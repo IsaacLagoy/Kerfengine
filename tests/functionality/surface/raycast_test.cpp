@@ -385,12 +385,12 @@ TEST_CASE("surfaces are hit where the node is drawn")
 {
     struct Drawn { std::string name; std::shared_ptr<Surface> surface; Mesh* mesh; };
     sharedEngine();
-    ObjServer::loadMesh("test cube", "resources/mesh/cube.obj");
+    MeshServer::loadMesh("test cube", "resources/mesh/cube.obj");
     const std::vector<Drawn> shapes = {
         { "flat box", std::make_shared<BoxSurface>(glm::vec3(2.0f, 2.0f, 0.0f)), TestApp::quad() },
         { "quad", std::make_shared<MeshSurface>(quadGeometry()), TestApp::quad() },
-        { "box", std::make_shared<BoxSurface>(glm::vec3(2.0f)), ObjServer::getMesh("test cube") },
-        { "cube", std::make_shared<MeshSurface>(cubeGeometry()), ObjServer::getMesh("test cube") },
+        { "box", std::make_shared<BoxSurface>(glm::vec3(2.0f)), MeshServer::getMesh("test cube") },
+        { "cube", std::make_shared<MeshSurface>(cubeGeometry()), MeshServer::getMesh("test cube") },
     };
 
     const OrthographicProjection orthographic(1.0f);
