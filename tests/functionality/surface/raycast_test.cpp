@@ -293,18 +293,20 @@ TEST_CASE("flat surfaces are hit from both sides")
 TEST_CASE("meshes have no gaps between their triangles")
 {
     // a fan around a vertex that is not at a round number
-    std::vector<glm::vec3> vertices;
     const glm::vec3 center(0.123f, 0.0457f, 0.3f);
     const int count = 23;
     const auto rim = [&](int i) {
         const float angle = glm::two_pi<float>() * static_cast<float>(i % count) / static_cast<float>(count);
         return glm::vec3(glm::cos(angle), glm::sin(angle), 0.0f);
     };
+    std::vector<glm::vec3> vertices = { center };
+    std::vector<glm::uvec3> faces;
     for (int i = 0; i < count; ++i)
     {
-        vertices.insert(vertices.end(), { center, rim(i), rim(i + 1) });
+        vertices.push_back(rim(i));
+        faces.push_back(glm::uvec3(0, 1 + i, 1 + (i + 1) % count));
     }
-    MeshGeometryServer::loadGeometry("fan", vertices);
+    MeshGeometryServer::loadGeometry("fan", vertices, faces);
     const MeshSurface fan(MeshGeometryServer::getGeometry("fan"));
 
     // aimed at points on the shared edges, from everywhere above
@@ -339,7 +341,7 @@ TEST_CASE("the nearest triangle of a mesh is hit")
     std::vector<glm::vec3> layers = triangle(-1.0f);
     const std::vector<glm::vec3> front = triangle(1.0f);
     layers.insert(layers.end(), front.begin(), front.end());
-    MeshGeometryServer::loadGeometry("layers", layers);
+    MeshGeometryServer::loadGeometry("layers", layers, { glm::uvec3(0, 1, 2), glm::uvec3(3, 4, 5) });
     const MeshSurface surface(MeshGeometryServer::getGeometry("layers"));
     CHECK(surface.raycast({ Z_AXIS * 3.0f, -Z_AXIS }, IDENTITY)->distance == near(2.0f));
     CHECK(surface.raycast({ glm::vec3(0.0f), -Z_AXIS }, IDENTITY)->distance == near(1.0f));

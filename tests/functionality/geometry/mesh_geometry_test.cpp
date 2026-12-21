@@ -10,6 +10,8 @@ namespace {
 
 const char* const SQUARE = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n";
 
+const std::vector<glm::uvec3> ONE_FACE = { glm::uvec3(0, 1, 2) };
+
 std::vector<glm::vec3> triangle(float size)
 {
     return { glm::vec3(0.0f), glm::vec3(size, 0.0f, 0.0f), glm::vec3(0.0f, size, 0.0f) };
@@ -36,23 +38,48 @@ TEST_CASE("geometry is loaded from obj files, sources and vertices")
     const EmptyServer server;
     MeshGeometryServer::loadGeometry("cube", "resources/mesh/cube.obj");
     const MeshGeometry* cube = MeshGeometryServer::getGeometry("cube");
-    CHECK(cube->getVertices().size() == 36);
+    CHECK(cube->getVertices().size() == 8);
+    CHECK(cube->getFaces().size() == 12);
     CHECK(cube->getLow() == glm::vec3(-1.0f));
     CHECK(cube->getHigh() == glm::vec3(1.0f));
 
-    // faces with more corners are split
+    // faces with more corners are split, and the halves share the corners on the cut
     MeshGeometryServer::loadGeometryFromSource("square", SQUARE);
-    CHECK(MeshGeometryServer::getGeometry("square")->getVertices().size() == 6);
+    const MeshGeometry* square = MeshGeometryServer::getGeometry("square");
+    CHECK(square->getVertices().size() == 4);
+    CHECK(square->getFaces().size() == 2);
 
-    MeshGeometryServer::loadGeometry("triangle", triangle(2.0f));
+    MeshGeometryServer::loadGeometry("triangle", triangle(2.0f), ONE_FACE);
     CHECK(MeshGeometryServer::getGeometry("triangle")->getVertices() == triangle(2.0f));
+    CHECK(MeshGeometryServer::getGeometry("triangle")->getFaces() == ONE_FACE);
+}
+
+TEST_CASE("vertices that no face uses are dropped")
+{
+    const EmptyServer server;
+
+    // the faces are renumbered to match, keeping the order of the vertices
+    std::vector<glm::vec3> vertices = triangle(1.0f);
+    vertices.insert(vertices.begin() + 1, glm::vec3(9.0f));
+    MeshGeometryServer::loadGeometry("sparse", vertices, { glm::uvec3(3, 0, 2) });
+    const MeshGeometry* sparse = MeshGeometryServer::getGeometry("sparse");
+    CHECK(sparse->getVertices() == triangle(1.0f));
+    CHECK(sparse->getFaces() == std::vector<glm::uvec3>{ glm::uvec3(2, 0, 1) });
+    CHECK(sparse->getHigh() == glm::vec3(1.0f, 1.0f, 0.0f));
+
+    MeshGeometryServer::loadGeometryFromSource("loose", "v 9 9 9\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 2 3 4\n");
+    const MeshGeometry* loose = MeshGeometryServer::getGeometry("loose");
+    CHECK(loose->getVertices() == triangle(1.0f));
+    CHECK(loose->getFaces() == ONE_FACE);
+    CHECK(loose->getHigh() == glm::vec3(1.0f, 1.0f, 0.0f));
 }
 
 TEST_CASE("broken geometry is rejected and not stored")
 {
     const EmptyServer server;
-    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("broken", std::vector<glm::vec3>()), std::invalid_argument);
-    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("broken", std::vector<glm::vec3>(4)), std::invalid_argument);
+    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("broken", triangle(1.0f), {}), std::invalid_argument);
+    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("broken", triangle(1.0f), { glm::uvec3(0, 1, 3) }), std::invalid_argument);
+    CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("broken", {}, ONE_FACE), std::invalid_argument);
     CHECK_THROWS_AS(MeshGeometryServer::loadGeometry("broken", "resources/mesh/missing.obj"), std::runtime_error);
     CHECK_THROWS_AS(MeshGeometryServer::loadGeometryFromSource("broken", "v 0 0 0\n"), std::runtime_error);
     CHECK_THROWS_AS(MeshGeometryServer::loadGeometryFromSource("broken", "v 0 0 0\nv 1 0 0\nf 1 2 9\n"), std::runtime_error);
@@ -63,14 +90,14 @@ TEST_CASE("broken geometry is rejected and not stored")
 TEST_CASE("a name that is taken is replaced in place")
 {
     const EmptyServer server;
-    MeshGeometryServer::loadGeometry("shape", triangle(1.0f));
+    MeshGeometryServer::loadGeometry("shape", triangle(1.0f), ONE_FACE);
     const MeshGeometry* shape = MeshGeometryServer::getGeometry("shape");
     const MeshSurface surface(shape);
     const Ray ray{ glm::vec3(1.0f, 1.0f, 3.0f), glm::vec3(0.0f, 0.0f, -1.0f) };
     CHECK(!surface.raycast(ray, glm::mat4(1.0f)));
 
     // surfaces that already use it get the new shape
-    MeshGeometryServer::loadGeometry("shape", triangle(4.0f));
+    MeshGeometryServer::loadGeometry("shape", triangle(4.0f), ONE_FACE);
     CHECK(MeshGeometryServer::getGeometry("shape") == shape);
     CHECK(shape->getHigh().x == 4.0f);
     CHECK(surface.raycast(ray, glm::mat4(1.0f)));

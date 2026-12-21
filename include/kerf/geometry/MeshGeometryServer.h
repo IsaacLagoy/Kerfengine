@@ -27,8 +27,8 @@ public:
     static void loadGeometry(const std::string& geometryName, const std::string& objPath);
     static void loadGeometryFromSource(const std::string& geometryName, const char* objSrc);
 
-    // three vertices for each triangle, ccw when seen from the front
-    static void loadGeometry(const std::string& geometryName, const std::vector<glm::vec3>& vertices);
+    // three indices into vertices for each triangle, ccw when seen from the front
+    static void loadGeometry(const std::string& geometryName, const std::vector<glm::vec3>& vertices, const std::vector<glm::uvec3>& faces);
 
     // throws if there is none with this name
     static const MeshGeometry* getGeometry(const std::string& geometryName);
@@ -39,7 +39,7 @@ public:
 
 private:
     // a taken name is replaced in place, so surfaces that use it switch to the new one
-    static void store(const std::string& geometryName, const std::vector<glm::vec3>& vertices);
+    static void store(const std::string& geometryName, MeshGeometry geometry);
 };
 
 } // namespace kerf

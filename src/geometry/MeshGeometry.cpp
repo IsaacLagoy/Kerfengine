@@ -5,26 +5,56 @@
 
 namespace kerf {
 
-MeshGeometry::MeshGeometry(const std::vector<glm::vec3>& vertices) :
-    vertices(vertices),
+MeshGeometry::MeshGeometry(const std::vector<glm::vec3>& vertices, const std::vector<glm::uvec3>& faces) :
+    faces(faces),
     low(INFINITY_FLOAT),
     high(-INFINITY_FLOAT)
 {
-    if (vertices.empty() || vertices.size() % 3 != 0)
+    if (faces.empty())
     {
-        throw std::invalid_argument(ANSI_RED + "[MeshGeometry] needs three vertices for each triangle" + ANSI_RESET);
+        throw std::invalid_argument(ANSI_RED + "[MeshGeometry] needs at least one face" + ANSI_RESET);
     }
 
-    for (const glm::vec3& vertex : vertices)
+    std::vector<bool> isUsed(vertices.size(), false);
+    for (const glm::uvec3& face : faces)
     {
-        low = glm::min(low, vertex);
-        high = glm::max(high, vertex);
+        for (glm::length_t k = 0; k < 3; ++k)
+        {
+            if (face[k] >= vertices.size())
+            {
+                throw std::invalid_argument(ANSI_RED + "[MeshGeometry] has a face with a missing vertex" + ANSI_RESET);
+            }
+            isUsed[face[k]] = true;
+        }
+    }
+
+    // unused vertices would stretch the bounds and anything built from the vertices alone
+    std::vector<glm::uint> remap(vertices.size(), 0);
+    for (std::size_t i = 0; i < vertices.size(); ++i)
+    {
+        if (!isUsed[i])
+        {
+            continue;
+        }
+        remap[i] = static_cast<glm::uint>(this->vertices.size());
+        this->vertices.push_back(vertices[i]);
+        low = glm::min(low, vertices[i]);
+        high = glm::max(high, vertices[i]);
+    }
+    for (glm::uvec3& face : this->faces)
+    {
+        face = glm::uvec3(remap[face.x], remap[face.y], remap[face.z]);
     }
 }
 
 const std::vector<glm::vec3>& MeshGeometry::getVertices() const
 {
     return vertices;
+}
+
+const std::vector<glm::uvec3>& MeshGeometry::getFaces() const
+{
+    return faces;
 }
 
 const glm::vec3& MeshGeometry::getLow() const

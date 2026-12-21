@@ -279,16 +279,16 @@ std::optional<RayHit> MeshSurface::raycastLocal(const Ray& ray) const
     const glm::length_t y = (z + 2) % 3;
 
     float nearest = INFINITY_FLOAT;
-    std::size_t nearestTriangle = 0;
+    glm::uvec3 nearestFace(0);
     const std::vector<glm::vec3>& vertices = geometry->getVertices();
-    for (std::size_t i = 0; i < vertices.size(); i += 3)
+    for (const glm::uvec3& face : geometry->getFaces())
     {
         // slide the corners along the ray until they are level with its origin, then it is a 2d test
         glm::dvec2 corners[3];
         double depths[3];
-        for (std::size_t k = 0; k < 3; ++k)
+        for (glm::length_t k = 0; k < 3; ++k)
         {
-            const glm::vec3 corner = vertices[i + k] - ray.origin;
+            const glm::vec3 corner = vertices[face[k]] - ray.origin;
             const float depth = corner[z] / ray.direction[z];
             corners[k] = glm::dvec2(corner[x] - ray.direction[x] * depth, corner[y] - ray.direction[y] * depth);
             depths[k] = depth;
@@ -309,7 +309,7 @@ std::optional<RayHit> MeshSurface::raycastLocal(const Ray& ray) const
         if (distance >= 0.0f && distance < nearest)
         {
             nearest = distance;
-            nearestTriangle = i;
+            nearestFace = face;
         }
     }
 
@@ -318,11 +318,11 @@ std::optional<RayHit> MeshSurface::raycastLocal(const Ray& ray) const
         return std::nullopt;
     }
 
-    const glm::vec3& corner = vertices[nearestTriangle];
+    const glm::vec3& corner = vertices[nearestFace.x];
     return RayHit{
         .distance = nearest,
         .position = ray.origin + ray.direction * nearest,
-        .normal = glm::cross(vertices[nearestTriangle + 1] - corner, vertices[nearestTriangle + 2] - corner)
+        .normal = glm::cross(vertices[nearestFace.y] - corner, vertices[nearestFace.z] - corner)
     };
 }
 

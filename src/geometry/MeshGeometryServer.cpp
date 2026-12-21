@@ -17,7 +17,7 @@ std::unordered_map<std::string, std::unique_ptr<MeshGeometry>> MeshGeometryServe
 namespace {
 
 // the loader splits faces into triangles
-std::vector<glm::vec3> readTriangles(const std::string& objSrc, const std::string& label)
+MeshGeometry readGeometry(const std::string& objSrc, const std::string& label)
 {
     tinyobj::attrib_t attrib;
     std::vector<tinyobj::shape_t> shapes;
@@ -31,25 +31,38 @@ std::vector<glm::vec3> readTriangles(const std::string& objSrc, const std::strin
         throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] " + label + " failed to load! " + error + ANSI_RESET);
     }
 
-    std::vector<glm::vec3> vertices;
+    const std::size_t vertexCount = attrib.vertices.size() / 3;
+    std::vector<glm::vec3> vertices(vertexCount);
+    for (std::size_t i = 0; i < vertexCount; ++i)
+    {
+        vertices[i] = glm::vec3(attrib.vertices[3 * i], attrib.vertices[3 * i + 1], attrib.vertices[3 * i + 2]);
+    }
+
+    std::vector<glm::uvec3> faces;
     for (const tinyobj::shape_t& shape : shapes)
     {
-        for (const tinyobj::index_t& index : shape.mesh.indices)
+        const std::vector<tinyobj::index_t>& indices = shape.mesh.indices;
+        for (std::size_t i = 0; i + 3 <= indices.size(); i += 3)
         {
-            // the loader does not check this
-            if (index.vertex_index < 0 || static_cast<std::size_t>(index.vertex_index) >= attrib.vertices.size() / 3)
+            glm::uvec3 face;
+            for (glm::length_t k = 0; k < 3; ++k)
             {
-                throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] " + label + " has a face with a missing vertex!" + ANSI_RESET);
+                // the loader does not check this
+                const int index = indices[i + static_cast<std::size_t>(k)].vertex_index;
+                if (index < 0 || static_cast<std::size_t>(index) >= vertexCount)
+                {
+                    throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] " + label + " has a face with a missing vertex!" + ANSI_RESET);
+                }
+                face[k] = static_cast<glm::uint>(index);
             }
-            const float* vertex = &attrib.vertices[3 * static_cast<std::size_t>(index.vertex_index)];
-            vertices.push_back(glm::vec3(vertex[0], vertex[1], vertex[2]));
+            faces.push_back(face);
         }
     }
-    if (vertices.empty())
+    if (faces.empty())
     {
         throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] " + label + " has no faces!" + ANSI_RESET);
     }
-    return vertices;
+    return MeshGeometry(vertices, faces);
 }
 
 } // namespace
@@ -61,17 +74,17 @@ std::vector<glm::vec3> readTriangles(const std::string& objSrc, const std::strin
 void MeshGeometryServer::loadGeometry(const std::string& geometryName, const std::string& objPath)
 {
     const std::string resolved = Files::resolvePath(objPath);
-    store(geometryName, readTriangles(Files::readTextFile(resolved), resolved));
+    store(geometryName, readGeometry(Files::readTextFile(resolved), resolved));
 }
 
 void MeshGeometryServer::loadGeometryFromSource(const std::string& geometryName, const char* objSrc)
 {
-    store(geometryName, readTriangles(objSrc, geometryName));
+    store(geometryName, readGeometry(objSrc, geometryName));
 }
 
-void MeshGeometryServer::loadGeometry(const std::string& geometryName, const std::vector<glm::vec3>& vertices)
+void MeshGeometryServer::loadGeometry(const std::string& geometryName, const std::vector<glm::vec3>& vertices, const std::vector<glm::uvec3>& faces)
 {
-    store(geometryName, vertices);
+    store(geometryName, MeshGeometry(vertices, faces));
 }
 
 const MeshGeometry* MeshGeometryServer::getGeometry(const std::string& geometryName)
@@ -97,17 +110,16 @@ void MeshGeometryServer::clear()
     geometryMap.clear();
 }
 
-void MeshGeometryServer::store(const std::string& geometryName, const std::vector<glm::vec3>& vertices)
+void MeshGeometryServer::store(const std::string& geometryName, MeshGeometry geometry)
 {
-    auto geometry = std::make_unique<MeshGeometry>(vertices);
     std::unique_ptr<MeshGeometry>& stored = geometryMap[geometryName];
     if (stored)
     {
         // keeps the address that surfaces point to
-        *stored = std::move(*geometry);
+        *stored = std::move(geometry);
         return;
     }
-    stored = std::move(geometry);
+    stored = std::make_unique<MeshGeometry>(std::move(geometry));
 }
 
 } // namespace kerf
