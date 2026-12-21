@@ -17,7 +17,7 @@ namespace kerf {
  */
 class MeshGeometryServer {
 private:
-    static std::unordered_map<std::string, std::unique_ptr<MeshGeometry>> geometryMap;
+    static std::unordered_map<std::string, std::shared_ptr<MeshGeometry>> geometryMap;
 
 public:
     MeshGeometryServer() = delete;
@@ -31,9 +31,9 @@ public:
     static void loadGeometry(const std::string& geometryName, const std::vector<glm::vec3>& vertices, const std::vector<glm::uvec3>& faces);
 
     // throws if there is none with this name
-    static const MeshGeometry* getGeometry(const std::string& geometryName);
+    static std::shared_ptr<const MeshGeometry> getGeometry(const std::string& geometryName);
 
-    // only once no surface uses it anymore
+    // surfaces that use it keep it until they are gone
     static void removeGeometry(const std::string& geometryName);
     static void clear();
 

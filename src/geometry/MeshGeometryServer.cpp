@@ -12,7 +12,7 @@ namespace kerf {
 // Initialize static variables
 // ------------------------------------------------------------
 
-std::unordered_map<std::string, std::unique_ptr<MeshGeometry>> MeshGeometryServer::geometryMap;
+std::unordered_map<std::string, std::shared_ptr<MeshGeometry>> MeshGeometryServer::geometryMap;
 
 namespace {
 
@@ -87,14 +87,14 @@ void MeshGeometryServer::loadGeometry(const std::string& geometryName, const std
     store(geometryName, MeshGeometry(vertices, faces));
 }
 
-const MeshGeometry* MeshGeometryServer::getGeometry(const std::string& geometryName)
+std::shared_ptr<const MeshGeometry> MeshGeometryServer::getGeometry(const std::string& geometryName)
 {
     const auto itr = geometryMap.find(geometryName);
     if (itr == geometryMap.end())
     {
         throw std::runtime_error(ANSI_RED + "[MeshGeometryServer] " + geometryName + " geometry not found!" + ANSI_RESET);
     }
-    return itr->second.get();
+    return itr->second;
 }
 
 void MeshGeometryServer::removeGeometry(const std::string& geometryName)
@@ -112,14 +112,14 @@ void MeshGeometryServer::clear()
 
 void MeshGeometryServer::store(const std::string& geometryName, MeshGeometry geometry)
 {
-    std::unique_ptr<MeshGeometry>& stored = geometryMap[geometryName];
+    std::shared_ptr<MeshGeometry>& stored = geometryMap[geometryName];
     if (stored)
     {
-        // keeps the address that surfaces point to
+        // keeps the object that surfaces share
         *stored = std::move(geometry);
         return;
     }
-    stored = std::make_unique<MeshGeometry>(std::move(geometry));
+    stored = std::make_shared<MeshGeometry>(std::move(geometry));
 }
 
 } // namespace kerf

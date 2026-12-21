@@ -163,6 +163,11 @@ set(KERF_SOURCES
     src/render/texture/TextureServer.cpp
     src/scene/InputScope.cpp
     src/scene/Scene.cpp
+    src/surface/BoxSurface.cpp
+    src/surface/CapsuleSurface.cpp
+    src/surface/CylinderSurface.cpp
+    src/surface/MeshSurface.cpp
+    src/surface/SphereSurface.cpp
     src/surface/Surface.cpp
 )
 

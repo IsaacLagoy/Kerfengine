@@ -66,6 +66,11 @@
 #include <kerf/scene/Scene.h>
 
 // surfaces
+#include <kerf/surface/BoxSurface.h>
+#include <kerf/surface/CapsuleSurface.h>
+#include <kerf/surface/CylinderSurface.h>
+#include <kerf/surface/MeshSurface.h>
+#include <kerf/surface/SphereSurface.h>
 #include <kerf/surface/Surface.h>
 
 // engine

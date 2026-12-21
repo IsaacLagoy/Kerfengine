@@ -31,14 +31,14 @@ float boxDistance(const glm::vec3& point, const glm::vec3& half)
     return glm::length(glm::max(outside, glm::vec3(0.0f))) + glm::min(glm::max(outside.x, glm::max(outside.y, outside.z)), 0.0f);
 }
 
-const MeshGeometry* cubeGeometry()
+std::shared_ptr<const MeshGeometry> cubeGeometry()
 {
     sharedEngine();
     MeshGeometryServer::loadGeometry("cube", "resources/mesh/cube.obj");
     return MeshGeometryServer::getGeometry("cube");
 }
 
-const MeshGeometry* quadGeometry()
+std::shared_ptr<const MeshGeometry> quadGeometry()
 {
     sharedEngine();
     MeshGeometryServer::loadGeometry("quad", "resources/mesh/quad.obj");

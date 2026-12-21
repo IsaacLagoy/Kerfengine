@@ -1,5 +1,6 @@
 #include "Harness.h"
 
+#include <memory>
 #include <stdexcept>
 #include <vector>
 
@@ -37,7 +38,7 @@ TEST_CASE("geometry is loaded from obj files, sources and vertices")
 {
     const EmptyServer server;
     MeshGeometryServer::loadGeometry("cube", "resources/mesh/cube.obj");
-    const MeshGeometry* cube = MeshGeometryServer::getGeometry("cube");
+    std::shared_ptr<const MeshGeometry> cube = MeshGeometryServer::getGeometry("cube");
     CHECK(cube->getVertices().size() == 8);
     CHECK(cube->getFaces().size() == 12);
     CHECK(cube->getLow() == glm::vec3(-1.0f));
@@ -45,7 +46,7 @@ TEST_CASE("geometry is loaded from obj files, sources and vertices")
 
     // faces with more corners are split, and the halves share the corners on the cut
     MeshGeometryServer::loadGeometryFromSource("square", SQUARE);
-    const MeshGeometry* square = MeshGeometryServer::getGeometry("square");
+    std::shared_ptr<const MeshGeometry> square = MeshGeometryServer::getGeometry("square");
     CHECK(square->getVertices().size() == 4);
     CHECK(square->getFaces().size() == 2);
 
@@ -62,13 +63,13 @@ TEST_CASE("vertices that no face uses are dropped")
     std::vector<glm::vec3> vertices = triangle(1.0f);
     vertices.insert(vertices.begin() + 1, glm::vec3(9.0f));
     MeshGeometryServer::loadGeometry("sparse", vertices, { glm::uvec3(3, 0, 2) });
-    const MeshGeometry* sparse = MeshGeometryServer::getGeometry("sparse");
+    std::shared_ptr<const MeshGeometry> sparse = MeshGeometryServer::getGeometry("sparse");
     CHECK(sparse->getVertices() == triangle(1.0f));
     CHECK(sparse->getFaces() == std::vector<glm::uvec3>{ glm::uvec3(2, 0, 1) });
     CHECK(sparse->getHigh() == glm::vec3(1.0f, 1.0f, 0.0f));
 
     MeshGeometryServer::loadGeometryFromSource("loose", "v 9 9 9\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 2 3 4\n");
-    const MeshGeometry* loose = MeshGeometryServer::getGeometry("loose");
+    std::shared_ptr<const MeshGeometry> loose = MeshGeometryServer::getGeometry("loose");
     CHECK(loose->getVertices() == triangle(1.0f));
     CHECK(loose->getFaces() == ONE_FACE);
     CHECK(loose->getHigh() == glm::vec3(1.0f, 1.0f, 0.0f));
@@ -91,7 +92,7 @@ TEST_CASE("a name that is taken is replaced in place")
 {
     const EmptyServer server;
     MeshGeometryServer::loadGeometry("shape", triangle(1.0f), ONE_FACE);
-    const MeshGeometry* shape = MeshGeometryServer::getGeometry("shape");
+    std::shared_ptr<const MeshGeometry> shape = MeshGeometryServer::getGeometry("shape");
     const MeshSurface surface(shape);
     const Ray ray{ glm::vec3(1.0f, 1.0f, 3.0f), glm::vec3(0.0f, 0.0f, -1.0f) };
     CHECK(!surface.raycast(ray, glm::mat4(1.0f)));
@@ -108,4 +109,34 @@ TEST_CASE("a name that is taken is replaced in place")
 
     MeshGeometryServer::removeGeometry("shape");
     CHECK_THROWS_AS(MeshGeometryServer::getGeometry("shape"), std::runtime_error);
+}
+
+TEST_CASE("surfaces keep the geometry they use until they are gone")
+{
+    const EmptyServer server;
+    const Ray ray{ glm::vec3(0.2f, 0.2f, 3.0f), glm::vec3(0.0f, 0.0f, -1.0f) };
+    MeshGeometryServer::loadGeometry("shape", triangle(1.0f), ONE_FACE);
+    const std::weak_ptr<const MeshGeometry> shape = MeshGeometryServer::getGeometry("shape");
+    auto surface = std::make_unique<MeshSurface>(MeshGeometryServer::getGeometry("shape"));
+
+    MeshGeometryServer::removeGeometry("shape");
+    CHECK(!shape.expired());
+    CHECK(surface->raycast(ray, glm::mat4(1.0f)));
+
+    // the name loads as new geometry, and the surface keeps the old one
+    MeshGeometryServer::loadGeometry("shape", triangle(0.1f), ONE_FACE);
+    const std::weak_ptr<const MeshGeometry> small = MeshGeometryServer::getGeometry("shape");
+    CHECK(small.lock() != shape.lock());
+    CHECK(surface->raycast(ray, glm::mat4(1.0f)));
+
+    // freed with the last surface, or with the server when no surface uses it
+    surface.reset();
+    CHECK(shape.expired());
+    MeshGeometryServer::removeGeometry("shape");
+    CHECK(small.expired());
+
+    MeshGeometryServer::loadGeometry("cleared", triangle(1.0f), ONE_FACE);
+    const MeshSurface kept(MeshGeometryServer::getGeometry("cleared"));
+    MeshGeometryServer::clear();
+    CHECK(kept.raycast(ray, glm::mat4(1.0f)));
 }
